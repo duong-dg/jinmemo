@@ -22,7 +22,8 @@ import{SuppliersModule}from'./suppliers/suppliers.module';
 import{PosModule}from'./pos/pos.module';
 import{OperationsModule}from'./operations/operations.module';
 import{TranslationsModule}from'./content/translations.module';
-import { Controller, Get, Module } from '@nestjs/common';
+import { Controller, Get, Module,RequestMethod,type MiddlewareConsumer,type NestModule } from '@nestjs/common';
+import {PrivateResponseMiddleware} from './http/private-response';
 import { CatalogModule } from './catalog/catalog.module';
 import { PricingModule } from './pricing/pricing.module';
 import { DatabaseModule } from './database/database.module';
@@ -37,4 +38,6 @@ class HealthController {
 }
 
 @Module({ imports: [StaysModule,FeaturesModule,RefundsModule,GiftsModule,NotificationsModule,AreaSourceModule,RidesModule,TransportPlanningModule,ManualMethodsModule,TransportModule,BackupsModule,OverviewModule,ContactRequestsModule,PagesModule,WeatherModule,SiteSeoModule,CartsModule,TicketFilesModule,PaymentsModule,VouchersModule,SuppliersModule,DatabaseModule, CatalogModule, PricingModule, AdminModule, OrdersModule,PostsModule,PartnersModule,TranslationsModule,OperationsModule,PosModule], controllers: [HealthController] })
-export class AppModule {}
+export class AppModule implements NestModule{
+ configure(consumer:MiddlewareConsumer){consumer.apply(PrivateResponseMiddleware).forRoutes({path:'{*path}',method:RequestMethod.ALL});}
+}
