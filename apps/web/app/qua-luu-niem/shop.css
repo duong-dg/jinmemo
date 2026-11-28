@@ -26,7 +26,7 @@
   padding: 20px; border: 1px solid #e0e8e1; border-radius: 16px; background: #fff;
 }
 .gift-product { display: grid; grid-template-columns: minmax(90px, 34%) minmax(0, 1fr); gap: 18px; }
-.gift-product img, .gift-placeholder { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.gift-product img, .gift-placeholder { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background:#f8f8f5; border-radius: 12px; }
 .gift-placeholder { display: grid; place-items: center; background: #edf3ee; color: #446852; font-size: 28px; }
 .gift-product h2, .gift-checkout h2 { margin: 0 0 8px; font-size: 1.25rem; }
 .gift-product-copy { min-width: 0; overflow-wrap: anywhere; }
@@ -80,3 +80,6 @@
 .gift-pickup-location{padding:12px;border-radius:8px;background:#edf5ef}.gift-pickup-location p{margin:4px 0 0}
 
 .gift-select > .button { border: 1px solid transparent; }
+.gift-view-actions .outline-button{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:#fff;border:1px solid #dce4df;color:#304d41;font-weight:600;text-decoration:none}
+.gift-select>button{border-radius:999px;min-height:48px}.gift-select .gift-add-to-cart{background:#fff3eb;border-color:#ffd5bd;color:#d64f19;border-radius:999px}.gift-select>.button{background:#ed642e;color:white}
+.gift-checkout>p{display:flex;align-items:center;justify-content:space-between;gap:16px}.gift-checkout>p>strong{color:#c64b1a;font-size:1.3rem;font-variant-numeric:tabular-nums}.gift-totals dd{font-variant-numeric:tabular-nums}

@@ -101,6 +101,7 @@ export function CombinedCheckout({catalog}:{catalog:GiftConfig|null}){
  {!hasItems?<p>{t('Giỏ hàng hiện trống.')}</p>:<form className="cart-contact-form" onSubmit={async event=>{
   event.preventDefault();if(running.current||!method)return;running.current=true;setBusy(true);setError('');const form=new FormData(event.currentTarget),field=(name:string)=>String(form.get(name)||'').trim(),contact={name:field('name'),phone:field('phone'),email:field('email')};
   try{
+   if((delivery&&giftIds.length||journal.gifts?.body.fulfillment==='DELIVERY')&&!isOnlinePayment(method))throw new Error(en?'Delivery requires advance online payment.':'Giao trong Việt Nam cần thanh toán trước. Vui lòng chọn phương thức online.');
    if(giftIds.length&&!giftReady)throw new Error('Có món chưa đủ hàng hoặc quà đang đóng bán. Kiểm tra lại giỏ quà.');
    await place('tickets',tickets.length?{...cartKeys(),accepted:true,locale,contact:{...contact,note:'',...(!isOnlinePayment(method)?{paymentPreference:method}:{})},items:tickets.map(line=>({productId:line.productId,variantId:line.variantId,date:line.date,slotId:line.slotId,quantities:line.quantities,expectedTotal:line.expectedTotal,voucherCode:line.voucherCode,...readTrip(form,line)}))}:undefined,tickets);
    await place('ride',ride?{...ride.selection,contact,requestKey:crypto.randomUUID(),payment:'PAY_LATER',pickup:field('pickup'),dropoff:field('dropoff'),note:field('rideNote')}:undefined,ride);

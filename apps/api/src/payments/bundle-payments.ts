@@ -64,6 +64,7 @@ export class BundlePayments{
    const total=Object.values(amounts).reduce<number>((sum,value)=>sum+Number(value),0);
    if(total!==input.expectedTotal)throw new ConflictException('Tổng tiền đã thay đổi. Kiểm tra lại trước khi thanh toán.');
    const online=['VNPAY','VNPAY_QR','SEPAY','VNPAY_CARD','SEPAY_CARD','PAYPAL'].includes(input.method);
+   if(gift?.data.fulfillment==='DELIVERY'&&!online)throw new BadRequestException('Quà giao trong Việt Nam cần thanh toán trước. Chọn thanh toán online hoặc nhận tại quầy.');
    const manual=online?undefined:await this.methods.select(input.method,client);
    const code='JB'+randomBytes(5).toString('hex').toUpperCase();
    const data={secret:await this.mail.encrypt(input.accessKey),refs,amounts,locale:input.locale,method:input.method,manual,fingerprint,contact:orders[0]?.contact||ride?.data.contact||{name:gift?.data.name,phone:gift?.data.phone},codes:Object.fromEntries(Object.entries({tickets:cart?.code,ride:ride?.code,gifts:gift?.code}).filter(([,code])=>code))};

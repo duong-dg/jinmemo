@@ -8,6 +8,7 @@ import {useGiftCart,updateGiftCart} from '../../lib/gift-cart';
 import {CartIcon} from '../components/cart-icon';
 import {PickupCounter,type PickupLocation} from './pickup-counter';
 import {GiftAddress} from './gift-address';
+import {localizedPath} from '../../lib/i18n';
 
 export type GiftItem={id:string;name:string;description:string;nameEn?:string;descriptionEn?:string;imageId?:string;price:number;stock:number;active:boolean};
 export type GiftPromotion={id:string;name:string;minTickets:number;giftIds:string[];productIds?:string[];channels:('WEB'|'POS'|'CTV')[];enabled:boolean;startDate?:string;endDate?:string;maxUses?:number|null};
@@ -43,6 +44,7 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
   {!code&&checkout&&<div className="gift-view-actions"><button type="button" className="outline-button" disabled={busy} onClick={()=>showCheckout(false)}>{t("← Xem sản phẩm")}</button></div>}
   {code?<p role="status">{t("Đã đặt hàng. Mã đơn")}<strong>{code}</strong>{t(". JinMemo sẽ liên hệ để xác nhận.")}</p>:<form onSubmit={async event=>{
    event.preventDefault();if(!checkout||!receiving||!lines.length||busy||delivery&&!address)return;
+   if(delivery){window.location.assign(localizedPath('/chot-don',locale));return;}
    const form=new FormData(event.currentTarget);
    const order={fulfillment:delivery?'DELIVERY':'PICKUP',name:String(form.get('name')),phone:String(form.get('phone')),address:delivery?address:'',...(!delivery&&pickupCounterId?{pickupCounterId}:{}),expectedTotal:subtotal+fee,lines:lines.map(item=>({id:item.id,quantity:counts[item.id]}))};
    const key=JSON.stringify(order);
@@ -116,7 +118,7 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
        {delivery?<GiftAddress onChange={setAddress}/>:<PickupCounter locations={locations} id={pickup} onChange={setPickup}/>}
       </div>
       <dl className="gift-totals"><div><dt>{t("Tiền hàng")}</dt><dd>{giftMoney(subtotal)}</dd></div><div><dt>{t("Phí giao")}</dt><dd>{giftMoney(fee)}</dd></div><div><dt>{t("Tổng cộng")}</dt><dd>{giftMoney(subtotal+fee)}</dd></div></dl>
-      <p>{t("Thanh toán khi nhận hàng")}</p>
+      <p>{delivery?(locale==='en'?'Advance online payment required. Continue to checkout.':'Giao trong Việt Nam cần thanh toán trước. Tiếp tục đến trang thanh toán.'):t('Thanh toán khi nhận hàng')}</p>
       {error&&<p role="alert">{error}</p>}
       <PolicyAgreement disabled={busy}/>
       <button className="button" disabled={busy||delivery&&!address}>{busy?t('Đang đặt…'):t('Đặt hàng')}</button>
