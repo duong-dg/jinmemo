@@ -12,7 +12,7 @@ import {GiftAddress} from './gift-address';
 import {localizedPath} from '../../lib/i18n';
 
 export type GiftItem={id:string;name:string;description:string;nameEn?:string;descriptionEn?:string;imageId?:string;price:number;stock:number;unlimitedStock?:boolean;active:boolean;options?:{id:string;name:string;nameEn?:string;imageId?:string}[];parentId?:string;parentImageId?:string;baseName?:string;optionName?:string};
-export type GiftPromotion={id:string;name:string;minTickets:number;giftIds:string[];productIds?:string[];channels:('WEB'|'POS'|'CTV')[];enabled:boolean;startDate?:string;endDate?:string;maxUses?:number|null};
+export type GiftPromotion={id:string;name:string;minTickets:number;giftIds:string[];productIds?:string[];packageRules?:{productId:string;variantIds:string[]}[];channels:('WEB'|'POS'|'CTV')[];enabled:boolean;startDate?:string;endDate?:string;maxUses?:number|null};
 export type GiftConfig={enabled:boolean;shippingFee:number;items:GiftItem[];promotions?:GiftPromotion[];ticketPickup?:{name:string;nameEn?:string;address:string;addressEn?:string;productIds:string[]};pickupCounters?:PickupLocation[]};
 export const giftMoney=(n:number)=>n.toLocaleString('vi-VN')+' đ';
 

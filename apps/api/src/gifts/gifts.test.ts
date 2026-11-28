@@ -132,5 +132,20 @@ test('gift checkout charges shipping once, prevents repeat stock deductions and 
    const adultGift=(await pool.query('SELECT data FROM jinmemo_gift_orders WHERE id=$1',[adultId])).rows[0].data;
    assert.equal(adultGift.lines[0].price,0);assert.equal(adultGift.lines[0].originalPrice,350000);assert.equal(adultGift.lines[0].imageId,imageA);
   }finally{adultClient.release();}
+  const packageConfig=(await(await call('/admin/gifts',undefined,cookie)).json()).config;
+  const packageRules=[{productId:'memories',variantIds:['high','vip']}];
+  assert.equal((await call('/admin/gifts',{...packageConfig,promotions:packageConfig.promotions.map((promo:any)=>({...promo,packageRules}))},cookie)).status,201);
+  const packageClient=await pool.connect(),excludedId=randomUUID(),qualifiedId=randomUUID();
+  try{
+   const baseCart={code:'JCPACKAGE123',channel:'WEB',contact:{name:'Package rule',phone:'0901234567'}};
+   await packageClient.query('BEGIN');await reserveTicketGift(packageClient,{...baseCart,id:excludedId,items:[{productId:'memories',variantId:'eco',quantities:{ADULT:9}},{productId:'memories',variantId:'high',quantities:{ADULT:1,CHILD:9}}]});await packageClient.query('COMMIT');
+   assert.equal((await pool.query('SELECT id FROM jinmemo_gift_orders WHERE id=$1',[excludedId])).rowCount,0,'excluded ECO and children cannot pad the promotion threshold');
+   await packageClient.query('BEGIN');await reserveTicketGift(packageClient,{...baseCart,id:qualifiedId,items:[{productId:'memories',variantId:'high',quantities:{ADULT:6}},{productId:'memories',variantId:'vip',quantities:{ADULT:4}}]});await packageClient.query('COMMIT');
+   const reward=(await pool.query('SELECT data FROM jinmemo_gift_orders WHERE id=$1',[qualifiedId])).rows[0].data;assert.deepEqual(reward.promotionPackageRules,packageRules);
+   await pool.query("UPDATE jinmemo_orders SET snapshot=$1,booking_status='CONFIRMED',payment_status='PAID' WHERE id=$2",[JSON.stringify({productId:'memories',variantId:'eco',lines:[{customerType:'ADULT',quantity:10}]}),orderId]);
+   assert.equal((await ticketGiftEligibility(packageClient,{...reward,promotionCartId:cartId})).eligible,false,'gift collection rechecks saved package scope');
+   await pool.query('UPDATE jinmemo_orders SET snapshot=$1 WHERE id=$2',[JSON.stringify({productId:'memories',variantId:'high',lines:[{customerType:'ADULT',quantity:10}]}),orderId]);
+   assert.equal((await ticketGiftEligibility(packageClient,{...reward,promotionCartId:cartId})).eligible,true);
+  }finally{packageClient.release();}
  }finally{await app.close();}
 });
