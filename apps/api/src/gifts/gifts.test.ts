@@ -63,10 +63,13 @@ test('gift checkout charges shipping once, prevents repeat stock deductions and 
   assert.equal((await call('/admin/gifts',{...current,items:[]},cookie)).status,201);
   current=(await(await call('/admin/gifts',undefined,cookie)).json()).config;
   const doll=randomUUID(),modelA=randomUUID(),modelB=randomUUID();
-  const models={...current,ticketPickup:{name:'Ký Ức Hội An',address:'Điểm nhận tại Ký Ức',productIds:['memories']},items:[{id:doll,name:'Búp bê',description:'',price:350000,stock:3,active:true,options:[{id:modelA,name:'Mẫu A'},{id:modelB,name:'Mẫu B'}]}]};
+  const imageA=randomUUID(),imageB=randomUUID();
+  const models={...current,ticketPickup:{name:'Ký Ức Hội An',address:'Điểm nhận tại Ký Ức',productIds:['memories']},items:[{id:doll,name:'Búp bê',nameEn:'Doll',description:'Quà handmade',descriptionEn:'Handmade gift',price:350000,stock:3,active:true,options:[{id:modelA,name:'Mẫu A',nameEn:'Style A',imageId:imageA},{id:modelB,name:'Mẫu B',nameEn:'Style B',imageId:imageB}]}]};
   assert.equal((await call('/admin/gifts',models,cookie)).status,201);
   const catalog=(await(await call('/gifts')).json()).data;
   assert.equal(catalog.items.length,2);assert.equal(catalog.items[0].parentId,doll);assert.equal(catalog.items[0].price,catalog.items[1].price);
+  const english=(await(await call('/gifts?lang=en')).json()).data.items;
+  assert.equal(english[0].name,'Doll · Style A');assert.equal(english[1].description,'Handmade gift');assert.equal(english[0].imageId,imageA);assert.equal(english[1].imageId,imageB);
   const variants={...pickup,requestId:randomUUID(),pickupCounterId:counterId,expectedTotal:1400000,lines:[{id:modelA,quantity:2},{id:modelB,quantity:2}]};
   assert.equal((await call('/gifts',variants)).status,409,'combined models must not exceed shared stock');
   const selected={...variants,expectedTotal:1050000,lines:[{id:modelA,quantity:1},{id:modelB,quantity:2}]};

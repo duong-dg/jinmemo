@@ -5,12 +5,13 @@ import {useLocale} from '../components/locale-context';
 import {useEffect,useRef,useState} from 'react';
 import './shop.css';
 import {useGiftCart,updateGiftCart} from '../../lib/gift-cart';
+import {GiftModelPicker} from './gift-model-picker';
 import {CartIcon} from '../components/cart-icon';
 import {PickupCounter,type PickupLocation} from './pickup-counter';
 import {GiftAddress} from './gift-address';
 import {localizedPath} from '../../lib/i18n';
 
-export type GiftItem={id:string;name:string;description:string;nameEn?:string;descriptionEn?:string;imageId?:string;price:number;stock:number;active:boolean;options?:{id:string;name:string;nameEn?:string}[];parentId?:string;baseName?:string;optionName?:string};
+export type GiftItem={id:string;name:string;description:string;nameEn?:string;descriptionEn?:string;imageId?:string;price:number;stock:number;active:boolean;options?:{id:string;name:string;nameEn?:string;imageId?:string}[];parentId?:string;parentImageId?:string;baseName?:string;optionName?:string};
 export type GiftPromotion={id:string;name:string;minTickets:number;giftIds:string[];productIds?:string[];channels:('WEB'|'POS'|'CTV')[];enabled:boolean;startDate?:string;endDate?:string;maxUses?:number|null};
 export type GiftConfig={enabled:boolean;shippingFee:number;items:GiftItem[];promotions?:GiftPromotion[];ticketPickup?:{name:string;nameEn?:string;address:string;addressEn?:string;productIds:string[]};pickupCounters?:PickupLocation[]};
 export const giftMoney=(n:number)=>n.toLocaleString('vi-VN')+' đ';
@@ -18,8 +19,8 @@ export const giftMoney=(n:number)=>n.toLocaleString('vi-VN')+' đ';
 export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;initialCheckout?:boolean}){
  const locale=useLocale(),t=translator(locale);
  const gifts=useGiftCart();
- const [models,setModels]=useState<Record<string,string>>({});
- const browseItems=catalog.items.filter(item=>!item.parentId||item.id===(models[item.parentId]||catalog.items.find(row=>row.parentId===item.parentId)?.id));
+ const [picking,setPicking]=useState<{parentId:string;checkout:boolean}|null>(null);
+ const browseItems=catalog.items.filter(item=>!item.parentId||item.id===catalog.items.find(row=>row.parentId===item.parentId)?.id);
  const counts=Object.fromEntries(catalog.items.map(item=>[item.id,Math.min(item.stock,gifts[item.id]?.quantity||0)]));
  const [delivery,setDelivery]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[code,setCode]=useState('');
@@ -42,6 +43,7 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
  const lines=catalog.items.filter(item=>counts[item.id]>0);
  const subtotal=lines.reduce((sum,item)=>sum+item.price*counts[item.id],0),fee=delivery?catalog.shippingFee:0;
  return <main className="section gift-shop" id="main">
+  {picking&&<GiftModelPicker items={catalog.items.filter(item=>item.parentId===picking.parentId)} en={locale==='en'} onClose={()=>setPicking(null)} onSelect={item=>{updateGiftCart(current=>{if(!current[item.id]&&Object.keys(current).length>=20)return current;const quantity=Math.min(item.stock,50,(current[item.id]?.quantity||0)+1);return quantity?{...current,[item.id]:{name:item.name,quantity}}:current;});const open=picking.checkout;setPicking(null);if(open)showCheckout(true);}}/>}
   <h1 ref={heading}>{t("Quà lưu niệm")}</h1><p>{t("Quà handmade · Nhận tại quầy hoặc giao trong Việt Nam")}</p>
   {!code&&checkout&&<div className="gift-view-actions"><button type="button" className="outline-button" disabled={busy} onClick={()=>showCheckout(false)}>{t("← Xem sản phẩm")}</button></div>}
   {code?<p role="status">{t("Đã đặt hàng. Mã đơn")}<strong>{code}</strong>{t(". JinMemo sẽ liên hệ để xác nhận.")}</p>:<form onSubmit={async event=>{
@@ -81,10 +83,9 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
        return next;
       });
       return <article className="gift-product" key={item.id}>
-       {item.imageId?<img src={'/api/v1/media/'+item.imageId} alt={item.name} width={240} height={180} loading="lazy"/>:<div className="gift-placeholder" aria-hidden="true">✦</div>}
+       {(checkout?item.imageId:item.parentImageId||item.imageId)?<img src={'/api/v1/media/'+(checkout?item.imageId:item.parentImageId||item.imageId)} alt={item.name} width={240} height={180} loading="lazy"/>:<div className="gift-placeholder" aria-hidden="true">✦</div>}
        <div className="gift-product-copy">
-        <h2>{item.name}</h2>{item.description&&<p>{item.description}</p>}
-        {item.parentId&&!checkout&&<label className="gift-model-label">{locale==='en'?'Style / colour':'Mẫu / màu'}<select value={item.id} onChange={e=>setModels({...models,[item.parentId!]:e.target.value})}>{catalog.items.filter(row=>row.parentId===item.parentId).map(row=><option key={row.id} value={row.id}>{row.optionName}</option>)}</select></label>}
+        <h2>{checkout?item.name:item.baseName||item.name}</h2>{item.description&&<p>{item.description}</p>}
         <strong>{giftMoney(item.price)}</strong>
         <small>{item.stock?t('Còn ')+item.stock+t(' sản phẩm'):t('Hết hàng')}</small>
         {checkout?<div className="package-stepper gift-stepper">
@@ -92,6 +93,7 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
          <output aria-label={t('Số lượng ')+item.name}>{quantity}</output>
          <button type="button" aria-label={t('Thêm ')+item.name} disabled={quantity>=Math.min(item.stock,50)||(!gifts[item.id]&&Object.keys(gifts).length>=20)} onClick={()=>adjust(1)}>+</button>
         </div>:<div className="gift-select"><button type="button" className="button" disabled={!item.stock||(!gifts[item.id]&&Object.keys(gifts).length>=20)} onClick={()=>{
+         if(item.parentId){setPicking({parentId:item.parentId,checkout:true});return;}
          if(!quantity)adjust(1);
          showCheckout(true);
         }}>{item.stock?t('Chọn'):t('Hết hàng')}</button>
