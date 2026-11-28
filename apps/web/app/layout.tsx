@@ -38,8 +38,8 @@ export default async function RootLayout({ children }: {
       <nav className="public-desktop-nav" aria-label={locale==='en'?'Main navigation':'Điều hướng chính'}><Link href={localizedPath('/', locale) + '#experiences'}>{t("Vé & trải nghiệm")}</Link><Link href={localizedPath('/dat-xe',locale)}>{locale==='en'?'Transfers':'Đặt xe'}</Link><Link href={localizedPath('/cam-nang', locale)}>{t("Cẩm nang")}</Link>{stayLink&&<Link href={stayLink.href}>{stayLink.label}</Link>}{giftLink&&<Link href={giftLink.href}>{giftLink.label}</Link>}<PageMenu links={infoLinks} label={locale==='en'?'Information':'Thông tin'}/>{contactLink&&<Link href={contactLink.href}>{contactLink.label}</Link>}</nav>
       <LanguageSwitcher/><CartLink/><span className="header-note">{t("Đi gần hơn. Trải nghiệm nhiều hơn.")}</span>
     </div></header>
-    <div className="demo-banner">{t("Đặt vé trực tuyến · Nhận vé qua email sau khi xử lý")}</div>
+    {false && <div className="demo-banner">{t("Đặt vé trực tuyến · Nhận vé qua email sau khi xử lý")}</div>}
     {children}
-    <footer><Link className="logo" href={localizedPath('/',locale)}>jin<span>memo</span>↗</Link><p>{t("Những hành trình đáng nhớ, bắt đầu từ đây.")}</p><Link href={localizedPath('/tra-cuu', locale)}>{t("Tra cứu đơn hàng ↗")}</Link><small>{t("JinMemo · Nền tảng đang phát triển")}</small>{pageLinks.some(p=>p.footer)&&<nav className="public-footer-links" aria-label={locale==='en'?'Information and policies':'Thông tin và chính sách'}>{pageLinks.filter(p=>p.footer).map(p=><Link key={p.id} href={p.href}>{p.label}</Link>)}</nav>}</footer>
+    <footer><Link className="logo" href={localizedPath('/',locale)}>jin<span>memo</span>↗</Link><p>{t("Những hành trình đáng nhớ, bắt đầu từ đây.")}</p><Link href={localizedPath('/tra-cuu', locale)}>{t("Tra cứu đơn hàng ↗")}</Link>{pageLinks.some(p=>p.footer)&&<nav className="public-footer-links" aria-label={locale==='en'?'Information and policies':'Thông tin và chính sách'}>{pageLinks.filter(p=>p.footer).map(p=><Link key={p.id} href={p.href}>{p.label}</Link>)}</nav>}</footer>
   </LocaleContext></body></html>;
 }
