@@ -6,7 +6,7 @@ import {newDb} from 'pg-mem';
 import {Test} from '@nestjs/testing';
 import {AppModule} from '../app.module';
 import {RequestLimit} from '../http/request-limit';
-import {reserveTicketGift,releaseIneligibleTicketGift} from './ticket-gift';
+import {reserveTicketGift,releaseIneligibleTicketGift,ticketGiftEligibility} from './ticket-gift';
 
 test('gift checkout charges shipping once, prevents repeat stock deductions and restores cancelled orders',async(t)=>{
  t.mock.method(RequestLimit.prototype,'check',()=>{});
@@ -105,6 +105,13 @@ test('gift checkout charges shipping once, prevents repeat stock deductions and 
   try{
    await giftClient.query('BEGIN');await reserveTicketGift(giftClient,{id:cartId,code:ticketCode,channel:'WEB',contact:{name:'Guest',phone:'0901234567'},items:[{productId:'memories',quantities:{ADULT:2}}]});await giftClient.query('COMMIT');
    assert.equal((await(await call('/gifts')).json()).data.items[0].stock,2);
+   const reserved=(await pool.query('SELECT data FROM jinmemo_gift_orders WHERE id=$1',[cartId])).rows[0].data;
+   assert.equal((await ticketGiftEligibility(giftClient,reserved)).eligible,false,'unpaid tickets do not permit gift collection');
+   await pool.query("UPDATE jinmemo_orders SET payment_status='PAID' WHERE id=$1",[orderId]);
+   assert.equal((await ticketGiftEligibility(giftClient,reserved)).eligible,true);
+   await pool.query('INSERT INTO jinmemo_order_archives(order_id,archived_by,reason)VALUES($1,$2,$3)',[orderId,'fixture','Eligibility test']);
+   assert.equal((await ticketGiftEligibility(giftClient,reserved)).eligible,false,'archived paid tickets cannot count toward collection');
+   await pool.query('DELETE FROM jinmemo_order_archives WHERE order_id=$1',[orderId]);
    await pool.query("UPDATE jinmemo_orders SET booking_status='CANCELLED' WHERE id=$1",[orderId]);
    await giftClient.query('BEGIN');await releaseIneligibleTicketGift(giftClient,orderId,'fixture');await giftClient.query('COMMIT');
    await giftClient.query('BEGIN');await releaseIneligibleTicketGift(giftClient,orderId,'fixture');await giftClient.query('COMMIT');

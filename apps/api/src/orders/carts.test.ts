@@ -53,6 +53,7 @@ test('multi-package basket across web, POS and CTV: one checkout, atomic validat
     (mail as any).transport = async () => ({ sendMail: async (message: any) => { sent.push(message); }, close() {} });
     await mail.processOne(); await mail.processOne();
     const confirmation = sent.find(message => message.subject.includes(first.code)); assert.ok(confirmation, 'one group email uses parent code');
+    assert.match(confirmation.text,/QUÀ TẶNG KÈM/);assert.match(confirmation.text,/Quà tặng thử × 1 · 0 VND/);
     for (const variant of ['Eco', 'High', 'VIP', 'High + buffet']) assert.ok(confirmation.text.includes(variant));
     assert.ok(confirmation.text.includes('/gio-hang#' + first.code + ':' + input.accessKey));
     const lookup = (code = first.code, accessKey = input.accessKey) => call('/carts/lookup', { code, accessKey });

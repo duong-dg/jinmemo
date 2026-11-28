@@ -1,5 +1,11 @@
 import {randomUUID} from 'node:crypto';
 import type {PoolClient} from 'pg';
+export async function ticketGiftEligibility(db:Pick<PoolClient,'query'>,data:any){
+ const required=Number(data.promotionMinTickets)||0;
+ const rows=(await db.query('SELECT o.snapshot,o.booking_status,o.payment_status,a.order_id AS archived FROM jinmemo_cart_orders m JOIN jinmemo_orders o ON o.id=m.order_id LEFT JOIN jinmemo_order_archives a ON a.order_id=o.id WHERE m.cart_id=$1',[data.promotionCartId])).rows;
+ const adults=rows.filter(order=>!order.archived&&order.booking_status==='CONFIRMED'&&['PAID','CREDIT'].includes(order.payment_status)&&(!data.promotionProductIds?.length||data.promotionProductIds.includes(order.snapshot.productId))).reduce((sum,order)=>sum+order.snapshot.lines.filter((line:{customerType:string})=>['ADULT','LOCAL_ADULT'].includes(line.customerType)).reduce((n:number,line:{quantity:number})=>n+line.quantity,0),0);
+ return{eligible:required>0&&adults>=required,paidAdults:adults,requiredAdults:required};
+}
 /** Called inside the cart transaction: a retry never reserves the gift twice. */
 export async function reserveTicketGift(db:PoolClient,cart:{id:string;code:string;channel:string;counterId?:string;contact:{name:string;phone:string};items:{productId:string;quantities:Record<string,number|undefined>}[]}){
  await db.query("SELECT id FROM jinmemo_migrations WHERE id='gift_shop_lock' FOR UPDATE");

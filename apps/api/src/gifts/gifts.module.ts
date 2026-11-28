@@ -1,3 +1,4 @@
+import {ticketGiftEligibility} from './ticket-gift';
 import {giftOrderFilter} from './gift-order-search';
 import {FeaturesService} from '../content/features.module';
 import {BadRequestException,Body,ConflictException,Controller,ForbiddenException,Get,Injectable,Module,NotFoundException,Param,Post,Query,Req,Res,UseGuards} from '@nestjs/common';
@@ -123,7 +124,8 @@ class GiftsService{
   const {input,params,where}=giftOrderFilter(raw),source=" FROM jinmemo_gift_orders g LEFT JOIN jinmemo_checkout_members m ON m.entity_id=g.id::text AND m.kind='giftId' LEFT JOIN jinmemo_checkout_bundles b ON b.id=m.bundle_id",client=await this.db.pool.connect();
   try{await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');const total=Number((await client.query('SELECT count(*) AS total'+source+where,params)).rows[0].total),pages=Math.max(1,Math.ceil(total/50)),page=Math.min(input.page,pages);
    const rows=(await client.query('SELECT g.id,g.code,g.status,g.data,g.created_at,b.code AS bundle_code'+source+where+' ORDER BY g.created_at DESC,g.id DESC LIMIT 50 OFFSET '+((page-1)*50),params)).rows;
-   await client.query('COMMIT');return {data:rows.map(r=>({...r,data:{...r.data,requestHash:undefined,fingerprint:undefined}})),total,page,pages,pageSize:50};
+   const eligibility=new Map<string,Awaited<ReturnType<typeof ticketGiftEligibility>>>();for(const row of rows)if(row.data.promotionCartId)eligibility.set(row.id,await ticketGiftEligibility(client,row.data));
+   await client.query('COMMIT');return {data:rows.map(r=>({...r,rewardEligibility:eligibility.get(r.id),data:{...r.data,requestHash:undefined,fingerprint:undefined}})),total,page,pages,pageSize:50};
   }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
  }
  async update(id:string,body:unknown,actor:string){
@@ -136,9 +138,7 @@ class GiftsService{
    if(!row)throw new NotFoundException();
    if(row.status!==status){
     if(row.data.promotionCartId&&status!=='CANCELLED'){
-     const members=(await client.query('SELECT o.snapshot,o.booking_status,o.payment_status FROM jinmemo_cart_orders m JOIN jinmemo_orders o ON o.id=m.order_id WHERE m.cart_id=$1',[row.data.promotionCartId])).rows;
-     const count=members.filter(order=>order.booking_status==='CONFIRMED'&&['PAID','CREDIT'].includes(order.payment_status)&&(!row.data.promotionProductIds?.length||row.data.promotionProductIds.includes(order.snapshot.productId))).reduce((sum,order)=>sum+order.snapshot.lines.filter((line:{customerType:string})=>['ADULT','LOCAL_ADULT'].includes(line.customerType)).reduce((n:number,line:{quantity:number})=>n+line.quantity,0),0);
-     if(count<row.data.promotionMinTickets)throw new ConflictException('Đơn vé chưa thanh toán hoặc không còn đủ số vé nhận quà.');
+     if(!(await ticketGiftEligibility(client,row.data)).eligible)throw new ConflictException('Đơn vé chưa thanh toán hoặc không còn đủ vé người lớn nhận quà.');
     }
     if(row.data.fulfillment==='DELIVERY'&&status!=='CANCELLED'&&row.data.paymentStatus!=='PAID')throw new ConflictException('Ghi nhận đủ thanh toán trước khi giao quà.');
     if(expectedStatus&&row.status!==expectedStatus)throw new ConflictException('Đơn vừa được cập nhật. Tải lại trước khi xử lý.');
