@@ -8,4 +8,6 @@ test('gift email shows free item and pickup instructions in both languages, with
  assert.match(giftMailSummary(gift,true),/Doll A/);
  const cancelled=giftMailSummary({...gift,status:'CANCELLED'});assert.match(cancelled,/đã hủy/);assert.doesNotMatch(cancelled,/12 Trần Phú|Xuất trình/);
  assert.match(giftMailSummary({...gift,status:'COMPLETED'}),/đã được giao/);
+ assert.match(giftMailSummary({...gift,status:'CANCELLED',data:{...gift.data,cancellationKind:'QR_EXPIRED',cancellationReason:'Hết thời gian thanh toán QR'}}),/Hết thời gian thanh toán QR/);
+ assert.match(giftMailSummary({...gift,status:'CANCELLED',data:{...gift.data,cancellationKind:'QR_EXPIRED'}},true),/QR payment window ended/);
 });

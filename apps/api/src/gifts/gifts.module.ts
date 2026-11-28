@@ -1,4 +1,5 @@
 import {ticketGiftEligibility} from './ticket-gift';
+import {GiftExpiry} from './gift-expiry';
 import {giftOrderFilter} from './gift-order-search';
 import {FeaturesService} from '../content/features.module';
 import {BadRequestException,Body,ConflictException,Controller,ForbiddenException,Get,Injectable,Module,NotFoundException,Param,Post,Query,Req,Res,UseGuards} from '@nestjs/common';
@@ -177,5 +178,5 @@ class AdminGiftsController{
  @Get('orders')orders(@Query()query:Record<string,string>,@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');return this.gifts.searchOrders(query);}
  @Post('orders/:id')update(@Param('id')id:string,@Body()body:unknown,@Req()req:Request&{admin:{id:string}}){return this.gifts.update(id,body,req.admin.id);}
 }
-@Module({imports:[AuthModule],providers:[GiftsService],controllers:[GiftsController,AdminGiftsController]})
+@Module({imports:[AuthModule],providers:[GiftsService,GiftExpiry],controllers:[GiftsController,AdminGiftsController]})
 export class GiftsModule{}

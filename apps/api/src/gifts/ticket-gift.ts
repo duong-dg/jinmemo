@@ -34,8 +34,11 @@ export async function releaseIneligibleTicketGift(db:PoolClient,orderId:string,a
  const rows=(await db.query('SELECT o.snapshot,o.booking_status,a.order_id AS archived FROM jinmemo_cart_orders m JOIN jinmemo_orders o ON o.id=m.order_id LEFT JOIN jinmemo_order_archives a ON a.order_id=o.id WHERE m.cart_id=$1',[member.cart_id])).rows;
  const count=rows.filter(row=>!row.archived&&row.booking_status==='CONFIRMED'&&(!gift.data.promotionProductIds?.length||gift.data.promotionProductIds.includes(row.snapshot.productId))).reduce((sum,row)=>sum+row.snapshot.lines.filter((line:{customerType:string})=>['ADULT','LOCAL_ADULT'].includes(line.customerType)).reduce((n:number,line:{quantity:number})=>n+line.quantity,0),0);
  if(count>=gift.data.promotionMinTickets)return;
+ await cancelTicketGift(db,gift,actor,'Đơn vé không còn đủ điều kiện nhận quà.');
+}
+export async function cancelTicketGift(db:PoolClient,gift:any,actor:string,reason:string,kind?:string){
  const setting=(await db.query("SELECT data FROM jinmemo_settings WHERE id='gifts'")).rows[0];
  if(setting){const config=setting.data;for(const product of config.items){if(product.unlimitedStock)continue;product.stock+=gift.data.lines.filter((line:{id:string;parentId?:string})=>(line.parentId||line.id)===product.id).reduce((sum:number,line:{quantity:number})=>sum+line.quantity,0);}await db.query("UPDATE jinmemo_settings SET data=$1,version=version+1 WHERE id='gifts'",[JSON.stringify(config)]);}
- await db.query("UPDATE jinmemo_gift_orders SET status='CANCELLED',data=$2 WHERE id=$1",[gift.id,JSON.stringify({...gift.data,cancellationReason:'Đơn vé không còn đủ điều kiện nhận quà.'})]);
+ await db.query("UPDATE jinmemo_gift_orders SET status='CANCELLED',data=$2 WHERE id=$1",[gift.id,JSON.stringify({...gift.data,cancellationReason:reason,...(kind?{cancellationKind:kind}:{})})]);
  await db.query('INSERT INTO jinmemo_audit(id,admin_id,action,entity_id)VALUES($1,$2,$3,$4)',[randomUUID(),actor,'gift.promotion.auto_cancel',gift.id]);
 }
