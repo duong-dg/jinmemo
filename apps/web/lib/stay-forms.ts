@@ -30,13 +30,14 @@ export function stayContactError(contact:{name:string;phone:string},en=false){
  return '';
 }
 const integer=(value:unknown,min:number,max:number)=>typeof value==='number'&&Number.isInteger(value)&&value>=min&&value<=max;
-export type StayRateDraft={from:string;to:string;price:string;stock:string;closed:string;discount:string;discountValue:string;priority:number};
+export type StayRateDraft={from:string;to:string;price:string;stock:string;closed:string;discount:string;discountValue:string;priority:number;costMode?:string;cost?:string};
 export function stayRateFormError(draft:StayRateDraft,selectedCount:number){
  if(!selectedCount)return 'Chọn ít nhất một loại phòng còn trong danh sách.';
  if(!validStayDay(draft.from)||!validStayDay(draft.to)||draft.from>draft.to)return 'Chọn khoảng đêm hợp lệ; đêm kết thúc không trước đêm bắt đầu.';
- if(!draft.price&&!draft.stock&&!draft.closed&&!draft.discount)return 'Điền ít nhất một thay đổi về giá, tồn, mở/khóa bán hoặc ưu đãi.';
+ if(!draft.price&&!draft.stock&&!draft.closed&&!draft.discount&&!draft.costMode)return 'Điền ít nhất một thay đổi về giá, tồn, mở/khóa bán hoặc ưu đãi.';
  if(draft.price!==''&&!integer(Number(draft.price),0,100000000))return 'Giá riêng cần là số nguyên từ 0 đến 100.000.000 VND.';
  if(draft.stock!==''&&!integer(Number(draft.stock),0,1000))return 'Tồn riêng cần là số nguyên từ 0 đến 1.000 phòng.';
+ if(draft.costMode==='SET'&&(draft.cost===undefined||draft.cost===''||!integer(Number(draft.cost),0,100000000)))return 'Giá vốn riêng cần là số nguyên từ 0 đến 100.000.000 VND.';
  if(!integer(draft.priority,0,1000))return 'Độ ưu tiên cần là số nguyên từ 0 đến 1.000.';
  if(draft.discount&&draft.discount!=='NONE'&&(draft.discountValue===''||!integer(Number(draft.discountValue),0,draft.discount==='PERCENT'?100:100000000)))return draft.discount==='PERCENT'?'Điền mức giảm phần trăm từ 0 đến 100.':'Điền mức giảm là số nguyên từ 0 đến 100.000.000 VND.';
  return '';
@@ -55,6 +56,7 @@ export function stayPropertyFormError(property:StayProperty):{tab:string;message
   const invalid=(message:string)=>({tab:'rooms',roomId:room.id,message:(room.name||'Loại phòng mới')+': '+message});
   if(!room.name.trim())return invalid('điền tên loại phòng.');
   if(!integer(room.price,1,100000000)||!integer(room.stock,0,1000))return invalid('giá cần là số nguyên lớn hơn 0, tồn từ 0 đến 1.000 phòng.');
+  if(room.cost!==undefined&&room.cost!==null&&!integer(room.cost,0,100000000))return invalid('giá vốn cần là số nguyên từ 0 đến 100.000.000 VND hoặc để trống.');
   if(!integer(room.maxGuests,1,30)||!integer(room.maxAdults,1,room.maxGuests)||!integer(room.maxChildren,0,Math.min(20,room.maxGuests)))return invalid('sức chứa người lớn/trẻ em không được vượt tổng khách; dùng số nguyên.');
   if(room.saleFrom&&!validStayDay(room.saleFrom)||room.saleTo&&!validStayDay(room.saleTo)||room.saleFrom&&room.saleTo&&room.saleFrom>room.saleTo)return invalid('khoảng đêm đã có giá không hợp lệ.');
   if(!integer(room.discount.value,0,room.discount.type==='PERCENT'?100:100000000))return invalid('kiểm tra lại mức ưu đãi cơ bản.');

@@ -18,9 +18,17 @@ Tiếp nhận, xác nhận phòng và thanh toán là ba việc riêng. Chỉ nh
 
 Email đi qua hàng đợi SMTP; thất bại thử lại tối đa 5 lần. Chi tiết đơn có lịch sử và gửi lại. Link khách chứa khóa riêng, không chia sẻ công khai. Tắt phân hệ không chặn tra cứu hoặc xử lý khoản tiền đã phát sinh.
 
+## Giá vốn và lãi gộp dự kiến
+
+Tại **Cơ sở & loại phòng → Loại phòng & giá**, nhập giá vốn cho một phòng/một đêm khi đã có giá từ đối tác. Để trống nghĩa là chưa có giá vốn; chỉ nhập 0 khi thực sự không có chi phí mua phòng. Trong **Lịch giá & tồn**, chọn nhiều phòng và nhập giá vốn riêng theo khoảng ngày/thứ. Các quy tắc ưu tiên giống giá bán; chọn “Chưa có giá vốn” để đánh dấu một giai đoạn chưa được đối tác báo giá.
+
+Mỗi đơn mới lưu giá vốn từng đêm ngay lúc tạo. Đổi giá vốn phòng/lịch sau đó không tính lại đơn đã có. Đơn cũ chưa lưu giá vốn vẫn hiện “Chưa đủ giá vốn”; không lấy giá hiện tại để suy ngược.
+
+Tại **Đơn đặt phòng → Giá vốn & lãi gộp phòng**, chọn khoảng ngày tạo đơn (giờ Việt Nam, tối đa 366 ngày). Báo cáo tính trên tất cả đơn trong kỳ, độc lập với bộ lọc và phân trang danh sách. Lãi gộp dự kiến = giá trị đơn sau ưu đãi − giá vốn đã chốt. Loại đơn hủy/hết hạn và đơn chưa đủ giá vốn khỏi phép tính lãi; báo riêng số đơn thiếu giá vốn. Đây không phải lợi nhuận đã thu: chưa trừ hoàn tiền, phí cổng thanh toán và chi phí vận hành. Mở chi tiết đơn để xem giá vốn từng đêm. Giá vốn và báo cáo chỉ dành cho admin, không xuất hiện trong báo giá, tra cứu hay email của khách.
+
 ## Phạm vi
 
-Tồn nhập thủ công, không đồng bộ Booking.com/Airbnb. Booking dùng checkout riêng; giỏ vé/xe/quà hiện tại giữ nguyên. Chưa có POS/CTV bán phòng, chính sách hủy tự động hay báo cáo lợi nhuận phòng. Kiểm tra SMTP và một giao dịch thật trên môi trường triển khai trước khi mở bán.
+Tồn nhập thủ công, không đồng bộ Booking.com/Airbnb. Booking dùng checkout riêng; giỏ vé/xe/quà hiện tại giữ nguyên. Chưa có POS/CTV bán phòng hay chính sách hủy tự động. Kiểm tra SMTP và một giao dịch thật trên môi trường triển khai trước khi mở bán.
 
 ## Cập nhật Ubuntu
 

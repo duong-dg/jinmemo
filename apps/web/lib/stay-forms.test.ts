@@ -21,6 +21,9 @@ test('hotel admin forms reject hidden-tab errors and invalid bulk rates without 
  assert.equal(stayRateFormError(draft,1),'');assert.equal(stayRateFormError({...draft,stock:'',price:'0'},1),'');
  for(const invalid of [{stock:'-1'},{price:'1.5'},{discount:'PERCENT',discountValue:'101'},{discount:'PERCENT',discountValue:''},{priority:1.5},{from:'2027-02-30'},{to:'2026-12-31'}])assert.ok(stayRateFormError({...draft,...invalid},1));
  assert.ok(stayRateFormError(draft,0));
+ assert.equal(stayRateFormError({...draft,stock:'',costMode:'SET',cost:'0'},1),'');
+ assert.equal(stayRateFormError({...draft,stock:'',costMode:'UNKNOWN'},1),'');
+ assert.ok(stayRateFormError({...draft,costMode:'SET',cost:''},1));assert.ok(stayRateFormError({...draft,costMode:'SET',cost:'-1'},1));
  const property={...newStayProperty(),name:'Fixture hotel',slug:'fixture-hotel',destination:'Hoi An',address:'12 Fixture Street',rooms:[{...newStayRoom(),name:'Deluxe'}]};
  assert.equal(stayPropertyFormError(property),null);
  assert.equal(stayPropertyFormError({...property,checkInTime:''})?.tab,'general');
