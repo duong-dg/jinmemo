@@ -1,4 +1,5 @@
 import{calculateOnlineQuote,checkOnlineVoucher}from'../pricing/online-discount';
+import {reserveTicketGift} from '../gifts/ticket-gift';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
@@ -103,6 +104,7 @@ export class CartsService {
         await client.query('INSERT INTO jinmemo_cart_orders(cart_id,order_id,position)VALUES($1,$2,$3)', [id, order.id, i]);
       }
       await this.mail.enqueue(client, anchor, 'CART_CREATED', 1);
+      await reserveTicketGift(client,{id,code,channel:context.channel,counterId:input.counterId,contact:input.contact,items:input.items});
       await client.query('INSERT INTO jinmemo_audit(id,admin_id,action,entity_id)VALUES($1,$2,$3,$4)', [randomUUID(), context.partnerId ? 'partner:' + context.partnerId : actor?.id || 'customer', 'cart.create', id]);
       await client.query('INSERT INTO jinmemo_admin_notifications(kind,code,href)VALUES($1,$2,$3)',['TICKET',code,'/admin/don-hang?cart='+code]);
       await client.query('COMMIT');
@@ -132,7 +134,9 @@ export class CartsService {
     const contact=(await this.members(this.db.pool,cart.id))[0]?.contact;
     const bundled=(await this.db.pool.query('SELECT b.code,b.total,b.data FROM jinmemo_checkout_members m JOIN jinmemo_checkout_bundles b ON b.id=m.bundle_id WHERE m.kind=$1 AND m.entity_id=$2',['cartId',cart.id])).rows[0];
     const combinedPayment=bundled?{code:bundled.code,total:Number(bundled.total),...(customerFull&&bundled.data.secret?{accessKey:await this.mail.decrypt(bundled.data.secret)}:{})}:undefined;
-    return { combinedPayment,paymentPreference:contact?.paymentPreference,paymentPreferenceLabel:contact?.paymentPreferenceLabel,code: cart.code, channel: cart.channel, version: cart.version, total: Number(cart.total), payable, settled: active.length > 0 && active.every(i => i.paymentStatus !== 'UNPAID'), items, onlinePaymentEligible: !bundled && (cart.channel === 'WEB' && (!!publicAuth || context.channel === 'WEB') || !publicAuth && (context.channel === 'CTV' || context.channel === 'ADMIN' && cart.channel === 'POS' || context.channel === 'POS' && context.actor?.permissions.includes('COLLECT'))) && active.some(i => i.paymentStatus === 'UNPAID') && payable > 0, ...(publicAuth && cart.channel === 'POS' && !customerFull ? { ticketAccess: 'EMAIL_LINK' } : {}) };
+    const bonus=(await this.db.pool.query("SELECT code,status,data FROM jinmemo_gift_orders WHERE id=$1",[cart.id])).rows[0];
+    const gift=bonus?.data.promotionCartId===cart.id?{code:bonus.code,status:bonus.status,name:bonus.data.lines[0]?.name,address:bonus.data.address,pickupName:bonus.data.pickupCounterName}:undefined;
+    return { gift,combinedPayment,paymentPreference:contact?.paymentPreference,paymentPreferenceLabel:contact?.paymentPreferenceLabel,code: cart.code, channel: cart.channel, version: cart.version, total: Number(cart.total), payable, settled: active.length > 0 && active.every(i => i.paymentStatus !== 'UNPAID'), items, onlinePaymentEligible: !bundled && (cart.channel === 'WEB' && (!!publicAuth || context.channel === 'WEB') || !publicAuth && (context.channel === 'CTV' || context.channel === 'ADMIN' && cart.channel === 'POS' || context.channel === 'POS' && context.actor?.permissions.includes('COLLECT'))) && active.some(i => i.paymentStatus === 'UNPAID') && payable > 0, ...(publicAuth && cart.channel === 'POS' && !customerFull ? { ticketAccess: 'EMAIL_LINK' } : {}) };
   }
   async lookup(body: unknown) { const input = cartLookupInput.safeParse(body); if (!input.success) throw new BadRequestException('Nhập mã giỏ và email hoặc khóa tra cứu.'); return this.view(input.data.code, { channel: 'WEB' }, input.data); }
   async act(code: string, body: unknown, context: Context) {

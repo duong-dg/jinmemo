@@ -1,0 +1,21 @@
+import {randomUUID} from 'node:crypto';
+import type {PoolClient} from 'pg';
+/** Called inside the cart transaction: a retry never reserves the gift twice. */
+export async function reserveTicketGift(db:PoolClient,cart:{id:string;code:string;channel:string;counterId?:string;contact:{name:string;phone:string};items:{productId:string;quantities:Record<string,number|undefined>}[]}){
+ await db.query("SELECT id FROM jinmemo_migrations WHERE id='gift_shop_lock' FOR UPDATE");
+ const row=(await db.query("SELECT data FROM jinmemo_settings WHERE id='gifts'")).rows[0],features=(await db.query("SELECT data FROM jinmemo_settings WHERE id='features'")).rows[0];
+ if(!row?.data.enabled||features&& !features.data.giftsEnabled)return;
+ const config=row.data,today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const eligible=(config.promotions||[]).filter((p:any)=>p.enabled&&p.channels.includes(cart.channel)&&(!p.startDate||p.startDate<=today)&&(!p.endDate||p.endDate>=today)&&cart.items.filter(line=>!p.productIds?.length||p.productIds.includes(line.productId)).reduce((sum:number,line:any)=>sum+Object.values(line.quantities).reduce<number>((n,value)=>n+Number(value||0),0),0)>=p.minTickets).sort((a:any,b:any)=>b.minTickets-a.minTickets);
+ for(const promo of eligible){
+  if(promo.maxUses){const used=Number((await db.query("SELECT count(*) AS total FROM jinmemo_gift_orders WHERE status<>'CANCELLED' AND data->>'promotionId'=$1",[promo.id])).rows[0].total);if(used>=promo.maxUses)continue;}
+  const product=config.items.find((item:any)=>promo.giftIds.includes(item.id)&&item.active&&(item.unlimitedStock||item.stock>0));if(!product)continue;
+  const option=product.options?.[0],code='JM-G'+randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
+  const counter=cart.counterId?(await db.query('SELECT data FROM jinmemo_counters WHERE id=$1',[cart.counterId])).rows[0]?.data:undefined;
+  const event=config.ticketPickup?.address&&cart.items.some(line=>config.ticketPickup.productIds.includes(line.productId))?config.ticketPickup:undefined;
+  const data={name:cart.contact.name,phone:cart.contact.phone,fulfillment:'PICKUP',pickupCounterName:counter?.name||event?.name||'Liên hệ JinMemo để nhận quà',address:counter?.address||event?.address||'',total:0,shippingFee:0,promotionId:promo.id,promotionName:promo.name,promotionCartId:cart.id,ticketCartCode:cart.code,promotionMinTickets:promo.minTickets,promotionProductIds:promo.productIds||[],lines:[{id:option?.id||product.id,parentId:product.id,name:product.name+(option?' · '+option.name:''),optionName:option?.name,quantity:1,price:0}]};
+  if(!product.unlimitedStock){product.stock--;await db.query("UPDATE jinmemo_settings SET data=$1,version=version+1 WHERE id='gifts'",[JSON.stringify(config)]);}
+  await db.query('INSERT INTO jinmemo_gift_orders(id,code,data)VALUES($1,$2,$3)',[cart.id,code,JSON.stringify(data)]);
+  await db.query('INSERT INTO jinmemo_admin_notifications(kind,code,href)VALUES($1,$2,$3)',['GIFT',code,'/admin/qua-luu-niem/don-ban?order='+code]);return;
+ }
+}

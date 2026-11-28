@@ -1,4 +1,6 @@
 'use client';
+import {TicketGiftOffer} from '../components/ticket-gift-offer';
+
 import {PolicyAgreement} from '../components/policy-agreement';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
@@ -100,7 +102,7 @@ export function CombinedCheckout({catalog}:{catalog:GiftConfig|null}){
   </section>:<section className="order-card"><p>{en?'Your items have been booked. Retry to finish the same checkout; no duplicate orders will be created.':'Các phần đã được đặt. Bấm tiếp tục để hoàn tất cùng đơn, không tạo đơn trùng.'}</p><button className="button" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await finish(bundle);}catch(e){setError(errorText((e as Error).message,locale));}finally{setBusy(false);}}}>{en?'Continue checkout':'Tiếp tục thanh toán'}</button></section>}
   {error&&<p role="alert">{error}</p>}{bundle.receipt&&<button className="outline-button" onClick={()=>{saveBundle(null);setError('');}}>{en?'Start another order':'Đặt thêm đơn mới'}</button>}
  </main>;
- return <main className="section combined-checkout" id="main"><h1>{t('Thanh toán')}</h1><p>{en?'Review your items and select one payment method for the full order.':'Kiểm tra giỏ hàng và chọn một phương thức thanh toán cho toàn bộ đơn.'}</p>
+ return <main className="section combined-checkout" id="main"><h1>{t('Thanh toán')}</h1><TicketGiftOffer/><p>{en?'Review your items and select one payment method for the full order.':'Kiểm tra giỏ hàng và chọn một phương thức thanh toán cho toàn bộ đơn.'}</p>
  {!hasItems?<p>{t('Giỏ hàng hiện trống.')}</p>:<form className="cart-contact-form" onSubmit={async event=>{
   event.preventDefault();if(running.current||!method)return;running.current=true;setBusy(true);setError('');const form=new FormData(event.currentTarget),field=(name:string)=>String(form.get(name)||'').trim(),contact={name:field('name'),phone:field('phone'),email:field('email')};
   try{

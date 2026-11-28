@@ -11,7 +11,7 @@ import {PickupCounter,type PickupLocation} from './pickup-counter';
 import {GiftAddress} from './gift-address';
 import {localizedPath} from '../../lib/i18n';
 
-export type GiftItem={id:string;name:string;description:string;nameEn?:string;descriptionEn?:string;imageId?:string;price:number;stock:number;active:boolean;options?:{id:string;name:string;nameEn?:string;imageId?:string}[];parentId?:string;parentImageId?:string;baseName?:string;optionName?:string};
+export type GiftItem={id:string;name:string;description:string;nameEn?:string;descriptionEn?:string;imageId?:string;price:number;stock:number;unlimitedStock?:boolean;active:boolean;options?:{id:string;name:string;nameEn?:string;imageId?:string}[];parentId?:string;parentImageId?:string;baseName?:string;optionName?:string};
 export type GiftPromotion={id:string;name:string;minTickets:number;giftIds:string[];productIds?:string[];channels:('WEB'|'POS'|'CTV')[];enabled:boolean;startDate?:string;endDate?:string;maxUses?:number|null};
 export type GiftConfig={enabled:boolean;shippingFee:number;items:GiftItem[];promotions?:GiftPromotion[];ticketPickup?:{name:string;nameEn?:string;address:string;addressEn?:string;productIds:string[]};pickupCounters?:PickupLocation[]};
 export const giftMoney=(n:number)=>n.toLocaleString('vi-VN')+' đ';
@@ -87,7 +87,7 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
        <div className="gift-product-copy">
         <h2>{checkout?item.name:item.baseName||item.name}</h2>{item.description&&<p>{item.description}</p>}
         <strong>{giftMoney(item.price)}</strong>
-        <small>{item.stock?t('Còn ')+item.stock+t(' sản phẩm'):t('Hết hàng')}</small>
+        <small>{item.unlimitedStock?(locale==='en'?'Available':'Sẵn hàng'):item.stock?t('Còn ')+item.stock+t(' sản phẩm'):t('Hết hàng')}</small>
         {checkout?<div className="package-stepper gift-stepper">
          <button type="button" aria-label={t('Giảm ')+item.name} disabled={!quantity} onClick={()=>adjust(-1)}>−</button>
          <output aria-label={t('Số lượng ')+item.name}>{quantity}</output>

@@ -21,9 +21,9 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
  const [draft,setDraft]=useState({id:'',name:'',description:'',nameEn:'',descriptionEn:'',price:'',stock:'',imageId:undefined as string|undefined,active:false,options:[] as {id:string;name:string;nameEn?:string;imageId?:string}[]});
  const [shippingFee,setShippingFee]=useState(''),[enabled,setEnabled]=useState(false);
  const product= draft.id ? config?.items.find(item=>item.id===draft.id) : undefined;
- const valid=!!draft.name.trim()&&draft.price!==''&&draft.stock!==''&&Number.isInteger(Number(draft.price))&&Number(draft.price)>0&&Number(draft.price)<=100000000&&Number.isSafeInteger(Number(draft.stock))&&Number(draft.stock)>=0;
- const item={...draft,name:draft.name.trim(),price:Number(draft.price),stock:Number(draft.stock)};
- const dirty=!product||(['name','description','nameEn','descriptionEn','price','stock','active','imageId','options'] as const).some(key=>product[key]!==item[key]);
+ const valid=!!draft.name.trim()&&draft.price!==''&&Number.isInteger(Number(draft.price))&&Number(draft.price)>0&&Number(draft.price)<=100000000&&Number.isSafeInteger(Number(draft.stock))&&Number(draft.stock)>=0;
+ const item={...draft,name:draft.name.trim(),price:Number(draft.price),stock:Number(draft.stock),unlimitedStock:draft.stock.trim()===''};
+ const dirty=!product||(['name','description','nameEn','descriptionEn','price','stock','unlimitedStock','active','imageId','options'] as const).some(key=>product[key]!==item[key]);
  function reset(){setDraft({id:'',name:'',description:'',nameEn:'',descriptionEn:'',price:'',stock:'',imageId:undefined,active:false,options:[]});}
  async function run(action:()=>Promise<void>){
   setBusy(true);setError('');setNotice('');
@@ -43,9 +43,9 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
     <table>
      <thead><tr><th scope="col">Sản phẩm</th><th scope="col">Giá bán</th><th scope="col">Còn bán</th><th scope="col">Hiển thị</th><th scope="col">Thao tác</th></tr></thead>
      <tbody>{visibleItems.map(row=><tr key={row.id}>
-      <td><strong>{row.name}</strong></td><td>{giftMoney(row.price)}</td><td>{row.stock}</td><td>{row.active?'Đang hiện':'Đang ẩn'}</td>
+      <td><strong>{row.name}</strong></td><td>{giftMoney(row.price)}</td><td>{row.unlimitedStock?'Không giới hạn':row.stock}</td><td>{row.active?'Đang hiện':'Đang ẩn'}</td>
       <td><button className="outline-button" type="button" aria-label={'Sửa '+row.name} disabled={busy} onClick={()=>{
-       setDraft({...row,nameEn:row.nameEn||'',descriptionEn:row.descriptionEn||'',price:String(row.price),stock:String(row.stock),imageId:row.imageId,options:row.options||[]});
+       setDraft({...row,nameEn:row.nameEn||'',descriptionEn:row.descriptionEn||'',price:String(row.price),stock:row.unlimitedStock?'':String(row.stock),imageId:row.imageId,options:row.options||[]});
        openEditor();
       }}>Sửa</button>
       <button className="outline-button gift-delete" type="button" aria-label={'Xóa '+row.name} disabled={busy} onClick={()=>{
@@ -78,7 +78,7 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
       <label>Tên sản phẩm · English<input maxLength={150} value={draft.nameEn} onChange={e=>setDraft({...draft,nameEn:e.target.value})}/></label>
       <label>Mô tả · English<textarea maxLength={2000} value={draft.descriptionEn} onChange={e=>setDraft({...draft,descriptionEn:e.target.value})}/></label>
       <label>Giá bán (VND)<input type="number" min={1} max={100000000} required value={draft.price} onChange={e=>setDraft({...draft,price:e.target.value})}/></label>
-      <label>Số lượng còn bán<input type="number" min={0} required value={draft.stock} onChange={e=>setDraft({...draft,stock:e.target.value})}/></label>
+      <label>Số lượng còn bán (tùy chọn)<input placeholder="Để trống: không giới hạn" type="number" min={0} value={draft.stock} onChange={e=>setDraft({...draft,stock:e.target.value})}/></label>
       <label>Mô tả<textarea maxLength={2000} value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})}/></label>
      </div>
      <section className="gift-model-admin"><h3>Mẫu / màu — cùng giá</h3><p className="admin-hint">Mỗi mẫu có tên Việt, tên Anh và hình riêng. Tồn kho dùng chung.</p>{draft.options.map((option,index)=><div className="config-card" key={option.id}><div className="field-grid"><label>Tên mẫu · Tiếng Việt<input required maxLength={100} value={option.name} onChange={e=>setDraft({...draft,options:draft.options.map((row,i)=>i===index?{...row,name:e.target.value}:row)})}/></label><label>Style name · English<input maxLength={100} value={option.nameEn||''} onChange={e=>setDraft({...draft,options:draft.options.map((row,i)=>i===index?{...row,nameEn:e.target.value}:row)})}/></label></div><ImageField label="Ảnh riêng của mẫu" value={option.imageId?{id:option.imageId,alt:option.name}:null} onChange={image=>setDraft({...draft,options:draft.options.map((row,i)=>i===index?{...row,imageId:image?.id}:row)})}/><button type="button" className="outline-button gift-delete" onClick={()=>setDraft({...draft,options:draft.options.filter((_,i)=>i!==index)})}>Xóa mẫu</button></div>)}<button type="button" className="outline-button" disabled={draft.options.length>=50} onClick={()=>setDraft({...draft,options:[...draft.options,{id:crypto.randomUUID(),name:'',nameEn:''}]})}>Thêm mẫu / màu</button></section>

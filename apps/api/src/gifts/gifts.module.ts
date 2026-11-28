@@ -8,7 +8,7 @@ import {AdminGuard,AuthModule} from '../admin/auth.module';
 import {DatabaseService} from '../database/database.module';
 import {RequestLimit} from '../http/request-limit';
 
-const item=z.object({id:z.uuid(),name:z.string().trim().min(1).max(150),description:z.string().max(2000),nameEn:z.string().trim().max(150).optional(),descriptionEn:z.string().max(2000).optional(),imageId:z.uuid().optional(),price:z.number().int().positive().max(100000000),stock:z.number().int().min(0),active:z.boolean(),options:z.array(z.object({id:z.uuid(),name:z.string().trim().min(1).max(100),nameEn:z.string().trim().max(100).optional(),imageId:z.uuid().optional()}).strict()).max(50).default([])}).strict();
+const item=z.object({id:z.uuid(),name:z.string().trim().min(1).max(150),description:z.string().max(2000),nameEn:z.string().trim().max(150).optional(),descriptionEn:z.string().max(2000).optional(),imageId:z.uuid().optional(),price:z.number().int().positive().max(100000000),stock:z.number().int().min(0).default(0),unlimitedStock:z.boolean().default(false),active:z.boolean(),options:z.array(z.object({id:z.uuid(),name:z.string().trim().min(1).max(100),nameEn:z.string().trim().max(100).optional(),imageId:z.uuid().optional()}).strict()).max(50).default([])}).strict();
 const promotion=z.object({id:z.uuid(),name:z.string().trim().min(1).max(120),minTickets:z.number().int().min(1).max(10000),giftIds:z.array(z.uuid()).min(1).max(20),productIds:z.array(z.string().trim().min(1).max(100)).max(500).default([]),channels:z.array(z.enum(['WEB','POS','CTV'])).min(1).max(3),enabled:z.boolean(),startDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),endDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),maxUses:z.number().int().min(1).max(1000000).nullable().default(null)}).strict().refine(p=>!p.startDate||!p.endDate||p.startDate<=p.endDate,'Ngày kết thúc không hợp lệ.');
 const settings=z.object({version:z.number().int().nonnegative(),enabled:z.boolean(),shippingFee:z.number().int().min(0).max(10000000),items:z.array(item).max(200),promotions:z.array(promotion).max(100).default([]),ticketPickup:z.object({name:z.string().trim().max(150),nameEn:z.string().trim().max(150).default(''),address:z.string().trim().max(500),addressEn:z.string().trim().max(500).default(''),productIds:z.array(z.string().min(1).max(100)).max(200)}).strict().optional()}).strict();
 const order=z.object({
@@ -42,7 +42,7 @@ class GiftsService{
  }
  async catalog(lang?:string){
   const source=await this.config(),config={...source,enabled:source.enabled&&(await this.features.read()).giftsEnabled};
-  return {enabled:config.enabled,ticketPickup:config.ticketPickup,pickupCounters:config.enabled?await this.pickupCounters():[],shippingFee:config.shippingFee,items:config.enabled?config.items.filter(x=>x.active).flatMap(x=>{const base=lang==='en'?{...x,name:x.nameEn||x.name,description:x.descriptionEn||x.description}:x;return x.options.length?x.options.map(option=>({...base,id:option.id,parentId:x.id,parentImageId:x.imageId,imageId:option.imageId||x.imageId,baseName:base.name,optionName:lang==='en'?option.nameEn||option.name:option.name,name:base.name+' · '+(lang==='en'?option.nameEn||option.name:option.name)})):[base];}):[]};
+  return {enabled:config.enabled,promotions:config.enabled?config.promotions.filter(p=>p.enabled&&p.channels.includes('WEB')&&(!p.startDate||p.startDate<=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}))&&(!p.endDate||p.endDate>=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}))).map(p=>({id:p.id,name:p.name,minTickets:p.minTickets,productIds:p.productIds,giftNames:p.giftIds.map(id=>config.items.find(item=>item.id===id)).filter(Boolean).map(item=>lang==='en'?item!.nameEn||item!.name:item!.name)})):[],ticketPickup:config.ticketPickup,pickupCounters:config.enabled?await this.pickupCounters():[],shippingFee:config.shippingFee,items:config.enabled?config.items.filter(x=>x.active).flatMap(x=>{const base={...x,stock:x.unlimitedStock?1000000:x.stock,...(lang==='en'?{name:x.nameEn||x.name,description:x.descriptionEn||x.description}:{})};return x.options.length?x.options.map(option=>({...base,id:option.id,parentId:x.id,parentImageId:x.imageId,imageId:option.imageId||x.imageId,baseName:base.name,optionName:lang==='en'?option.nameEn||option.name:option.name,name:base.name+' · '+(lang==='en'?option.nameEn||option.name:option.name)})):[base];}):[]};
  }
  async save(body:unknown){
   const {version,...data}=parse(settings,body);
@@ -87,10 +87,10 @@ class GiftsService{
    if(!config.enabled||!(await this.features.read(client)).giftsEnabled)throw new ConflictException('Quà lưu niệm chưa mở bán.');
    const lines=input.lines.map(line=>{
     const product=config.items.find(x=>x.active&&(x.id===line.id||x.options.some(option=>option.id===line.id)));
-    if(!product||product.stock<line.quantity)throw new ConflictException('Một món trong giỏ đã hết hàng hoặc không đủ số lượng.');
+    if(!product||!product.unlimitedStock&&product.stock<line.quantity)throw new ConflictException('Một món trong giỏ đã hết hàng hoặc không đủ số lượng.');
     const option=product.options.find(option=>option.id===line.id);if(product.options.length&&!option)throw new ConflictException('Chọn lại mẫu / màu sản phẩm.');return {...line,parentId:product.id,name:product.name+(option?' · '+option.name:''),optionName:option?.name,price:product.price};
    });
-   for(const product of config.items){const quantity=lines.filter(line=>line.parentId===product.id).reduce((sum,line)=>sum+line.quantity,0);if(quantity>product.stock)throw new ConflictException('Tổng số mẫu đã chọn vượt tồn sản phẩm.');}
+   for(const product of config.items){const quantity=lines.filter(line=>line.parentId===product.id).reduce((sum,line)=>sum+line.quantity,0);if(!product.unlimitedStock&&quantity>product.stock)throw new ConflictException('Tổng số mẫu đã chọn vượt tồn sản phẩm.');}
    let eventPickup:typeof config.ticketPickup;
    if(input.ticketCart){
     eventPickup=config.ticketPickup;
@@ -107,7 +107,7 @@ class GiftsService{
    const total=lines.reduce((sum,line)=>sum+line.quantity*line.price,shippingFee);
    if(total!==input.expectedTotal)throw new ConflictException('Giá đã thay đổi. Tải lại trang để xem giá mới.');
    const code='JM-G'+randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
-   const items=config.items.map(x=>({...x,stock:x.stock-lines.filter(line=>line.parentId===x.id).reduce((sum,line)=>sum+line.quantity,0)}));
+   const items=config.items.map(x=>({...x,stock:x.unlimitedStock?x.stock:x.stock-lines.filter(line=>line.parentId===x.id).reduce((sum,line)=>sum+line.quantity,0)}));
    await client.query("UPDATE jinmemo_settings SET data=$1,version=version+1 WHERE id='gifts'",[JSON.stringify({...config,items})]);
    await client.query('INSERT INTO jinmemo_gift_orders(id,code,data)VALUES($1,$2,$3)',[input.requestId,code,JSON.stringify({...input,ticketCart:undefined,ticketCartCode:input.ticketCart?.code,address:input.fulfillment==='DELIVERY'?input.address:eventPickup?.address||pickup?.address||'',pickupCounterName:eventPickup?.name||pickup?.name,lines,shippingFee,total,fingerprint})]);
    await client.query('INSERT INTO jinmemo_admin_notifications(kind,code,href)VALUES($1,$2,$3)',['GIFT',code,'/admin/qua-luu-niem/don-ban?order='+code]);
@@ -134,12 +134,17 @@ class GiftsService{
    const row=(await client.query('SELECT status,data FROM jinmemo_gift_orders WHERE id=$1 FOR UPDATE',[id])).rows[0];
    if(!row)throw new NotFoundException();
    if(row.status!==status){
+    if(row.data.promotionCartId&&status!=='CANCELLED'){
+     const members=(await client.query('SELECT o.snapshot,o.booking_status,o.payment_status FROM jinmemo_cart_orders m JOIN jinmemo_orders o ON o.id=m.order_id WHERE m.cart_id=$1',[row.data.promotionCartId])).rows;
+     const count=members.filter(order=>order.booking_status==='CONFIRMED'&&['PAID','CREDIT'].includes(order.payment_status)&&(!row.data.promotionProductIds?.length||row.data.promotionProductIds.includes(order.snapshot.productId))).reduce((sum,order)=>sum+order.snapshot.lines.reduce((n:number,line:{quantity:number})=>n+line.quantity,0),0);
+     if(count<row.data.promotionMinTickets)throw new ConflictException('Đơn vé chưa thanh toán hoặc không còn đủ số vé nhận quà.');
+    }
     if(row.data.fulfillment==='DELIVERY'&&status!=='CANCELLED'&&row.data.paymentStatus!=='PAID')throw new ConflictException('Ghi nhận đủ thanh toán trước khi giao quà.');
     if(expectedStatus&&row.status!==expectedStatus)throw new ConflictException('Đơn vừa được cập nhật. Tải lại trước khi xử lý.');
     if(['COMPLETED','CANCELLED'].includes(row.status)||status==='SHIPPING'&&row.data.fulfillment!=='DELIVERY')throw new ConflictException('Không thể đổi sang trạng thái này.');
     if(status==='CANCELLED'){
      const {version,...config}=await this.config(client);
-     const items=config.items.map(x=>({...x,stock:x.stock+row.data.lines.filter((line:{id:string;parentId?:string})=>(line.parentId||line.id)===x.id).reduce((sum:number,line:{quantity:number})=>sum+line.quantity,0)}));
+     const items=config.items.map(x=>({...x,stock:x.unlimitedStock?x.stock:x.stock+row.data.lines.filter((line:{id:string;parentId?:string})=>(line.parentId||line.id)===x.id).reduce((sum:number,line:{quantity:number})=>sum+line.quantity,0)}));
      await client.query("UPDATE jinmemo_settings SET data=$1,version=version+1 WHERE id='gifts'",[JSON.stringify({...config,items})]);
     }
     await client.query('UPDATE jinmemo_gift_orders SET status=$1 WHERE id=$2',[status,id]);

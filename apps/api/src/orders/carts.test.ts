@@ -22,6 +22,8 @@ test('multi-package basket across web, POS and CTV: one checkout, atomic validat
     const admin = await login('/admin/login', process.env.ADMIN_EMAIL!, process.env.ADMIN_PASSWORD!);
     const product = { id: 'cart-show', slug: 'cart-show', name: 'Show fixture', destination: 'Hoi An', type: 'TICKET', description: 'Fixture', status: 'PUBLISHED', demo: false, version: 0, variants: [{ id: 'eco', name: 'Eco', prices: { ADULT: 300000, CHILD: 150000 } }, { id: 'high', name: 'High', prices: { ADULT: 400000 } }, { id: 'vip', name: 'VIP', prices: { ADULT: 500000 } }, { id: 'combo', name: 'High + buffet', prices: { ADULT: 650000 } }], rules: [], closures: [], seoTitle: '', seoDescription: '' };
     assert.equal((await call('/admin/products', product, admin)).status, 201);
+    const giftId=randomUUID(),offerId=randomUUID();
+    await pool.query("INSERT INTO jinmemo_settings(id,data)VALUES('gifts',$1)",[JSON.stringify({enabled:true,shippingFee:50000,items:[{id:giftId,name:'Quà tặng thử',description:'',price:350000,stock:0,unlimitedStock:true,active:true,options:[]}],promotions:[{id:offerId,name:'Mua 4 tặng 1',minTickets:4,giftIds:[giftId],productIds:[product.id],channels:['WEB'],enabled:true}]})]);
     await pool.query("INSERT INTO jinmemo_settings(id,data)VALUES('smtp',$1)", [JSON.stringify({ enabled: true })]);
     const make = (variants = ['eco', 'high', 'vip', 'combo']) => ({ requestId: randomUUID(), accessKey: randomBytes(32).toString('hex'), contact: { name: 'Basket guest', phone: '0901234567', email: 'basket-guest@example.test', note: '' }, accepted: true, items: variants.map(variantId => ({ productId: product.id, variantId, date: '2099-06-01', quantities: { ADULT: 1 }, expectedTotal: product.variants.find(v => v.id === variantId)!.prices.ADULT })) });
     const initial=make(),invoice={name:'Invoice fixture company',taxCode:'0101234567',address:'123 Fixture Street',email:'invoice@example.test'},input={...initial,contact:{...initial.contact,invoice}},total=1850000;
@@ -55,6 +57,8 @@ test('multi-package basket across web, POS and CTV: one checkout, atomic validat
     assert.ok(confirmation.text.includes('/gio-hang#' + first.code + ':' + input.accessKey));
     const lookup = (code = first.code, accessKey = input.accessKey) => call('/carts/lookup', { code, accessKey });
     let view = await (await lookup()).json();
+    assert.equal(view.gift.name,'Quà tặng thử');
+    assert.equal((await pool.query("SELECT id FROM jinmemo_gift_orders WHERE data->>'promotionId'=$1",[offerId])).rowCount,1,'one gift for the eligible cart, none for retries or smaller carts');
     const invoiceOrder=(await(await call('/admin/orders/'+view.items[0].id,undefined,admin)).json());assert.deepEqual(invoiceOrder.contact.invoice,invoice,'invoice request is persisted for admin processing'); assert.equal(view.total, total); assert.equal(view.payable, total); assert.equal(view.items.length, 4); assert.ok(view.items.every((i: any) => i.accessKey === input.accessKey));
     assert.doesNotMatch(JSON.stringify(view), /access_hash|request_hash|encrypted|unit_cost/);
     assert.equal((await call('/carts/lookup', { code: first.code, email: 'wrong@example.test' })).status, 404);
