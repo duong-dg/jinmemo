@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {GiftOrders} from './gift-orders';
 import {adminApi} from '../shared/admin-api';
-import {ImageField} from '../shared/media-picker';
+import {ImageField,GalleryField} from '../shared/media-picker';
 import {areaSearchText} from '../../../lib/ride-area-search';
 import {blogProductChoices} from '../../../lib/product-domains';
 import './gift-admin.css';
@@ -18,13 +18,13 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
  const search=areaSearchText(query);
  const visibleItems=config?.items.filter(row=>areaSearchText(row.name+' '+row.description).includes(search))||[];
  function openEditor(){setError('');setNotice('');setEditing(true);dialog.current?.showModal();}
- const [draft,setDraft]=useState({id:'',name:'',description:'',nameEn:'',descriptionEn:'',price:'',stock:'',imageId:undefined as string|undefined,active:false,options:[] as {id:string;name:string;nameEn?:string;imageId?:string}[]});
+ const [draft,setDraft]=useState({id:'',name:'',description:'',nameEn:'',descriptionEn:'',price:'',stock:'',imageId:undefined as string|undefined,galleryIds:[] as string[],active:false,options:[] as {id:string;name:string;nameEn?:string;imageId?:string}[]});
  const [shippingFee,setShippingFee]=useState(''),[enabled,setEnabled]=useState(false);
  const product= draft.id ? config?.items.find(item=>item.id===draft.id) : undefined;
  const valid=!!draft.name.trim()&&draft.price!==''&&Number.isInteger(Number(draft.price))&&Number(draft.price)>0&&Number(draft.price)<=100000000&&Number.isSafeInteger(Number(draft.stock))&&Number(draft.stock)>=0;
  const item={...draft,name:draft.name.trim(),price:Number(draft.price),stock:Number(draft.stock),unlimitedStock:draft.stock.trim()===''};
- const dirty=!product||(['name','description','nameEn','descriptionEn','price','stock','unlimitedStock','active','imageId','options'] as const).some(key=>product[key]!==item[key]);
- function reset(){setDraft({id:'',name:'',description:'',nameEn:'',descriptionEn:'',price:'',stock:'',imageId:undefined,active:false,options:[]});}
+ const dirty=!product||(['name','description','nameEn','descriptionEn','price','stock','unlimitedStock','active','imageId','galleryIds','options'] as const).some(key=>product[key]!==item[key]);
+ function reset(){setDraft({id:'',name:'',description:'',nameEn:'',descriptionEn:'',price:'',stock:'',imageId:undefined,galleryIds:[],active:false,options:[]});}
  async function run(action:()=>Promise<void>){
   setBusy(true);setError('');setNotice('');
   try{await action();}catch(e){setError((e as Error).message);}finally{setBusy(false);}
@@ -45,7 +45,7 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
      <tbody>{visibleItems.map(row=><tr key={row.id}>
       <td><strong>{row.name}</strong></td><td>{giftMoney(row.price)}</td><td>{row.unlimitedStock?'Không giới hạn':row.stock}</td><td>{row.active?'Đang hiện':'Đang ẩn'}</td>
       <td><button className="outline-button" type="button" aria-label={'Sửa '+row.name} disabled={busy} onClick={()=>{
-       setDraft({...row,nameEn:row.nameEn||'',descriptionEn:row.descriptionEn||'',price:String(row.price),stock:row.unlimitedStock?'':String(row.stock),imageId:row.imageId,options:row.options||[]});
+       setDraft({...row,nameEn:row.nameEn||'',descriptionEn:row.descriptionEn||'',price:String(row.price),stock:row.unlimitedStock?'':String(row.stock),imageId:row.imageId,galleryIds:row.galleryIds||[],options:row.options||[]});
        openEditor();
       }}>Sửa</button>
       <button className="outline-button gift-delete" type="button" aria-label={'Xóa '+row.name} disabled={busy} onClick={()=>{
@@ -83,6 +83,7 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
      </div>
      <section className="gift-model-admin"><h3>Mẫu / màu — cùng giá</h3><p className="admin-hint">Mỗi mẫu có tên Việt, tên Anh và hình riêng. Tồn kho dùng chung.</p>{draft.options.map((option,index)=><div className="config-card" key={option.id}><div className="field-grid"><label>Tên mẫu · Tiếng Việt<input required maxLength={100} value={option.name} onChange={e=>setDraft({...draft,options:draft.options.map((row,i)=>i===index?{...row,name:e.target.value}:row)})}/></label><label>Style name · English<input maxLength={100} value={option.nameEn||''} onChange={e=>setDraft({...draft,options:draft.options.map((row,i)=>i===index?{...row,nameEn:e.target.value}:row)})}/></label></div><ImageField label="Ảnh riêng của mẫu" value={option.imageId?{id:option.imageId,alt:option.name}:null} onChange={image=>setDraft({...draft,options:draft.options.map((row,i)=>i===index?{...row,imageId:image?.id}:row)})}/><button type="button" className="outline-button gift-delete" onClick={()=>setDraft({...draft,options:draft.options.filter((_,i)=>i!==index)})}>Xóa mẫu</button></div>)}<button type="button" className="outline-button" disabled={draft.options.length>=50} onClick={()=>setDraft({...draft,options:[...draft.options,{id:crypto.randomUUID(),name:'',nameEn:''}]})}>Thêm mẫu / màu</button></section>
      <ImageField label="Ảnh sản phẩm" value={draft.imageId?{id:draft.imageId,alt:draft.name}:null} onChange={image=>setDraft({...draft,imageId:image?.id})}/>
+     <h3>Thư viện ảnh sản phẩm</h3><GalleryField value={draft.galleryIds.map(id=>({id,alt:draft.name}))} onChange={images=>setDraft({...draft,galleryIds:images.map(image=>image.id)})}/>
      <label className="checkbox-label"><input type="checkbox" checked={draft.active} onChange={e=>setDraft({...draft,active:e.target.checked})}/> Hiện sản phẩm</label>
      {error&&<p className="admin-error" role="alert">{error}</p>}
      <div className="gift-admin-actions"><button className="button" disabled={!valid||!dirty||(!draft.id&&config.items.length>=200)}>{draft.id?'Lưu thay đổi':'Thêm sản phẩm'}</button>
