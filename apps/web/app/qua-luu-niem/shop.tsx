@@ -10,7 +10,8 @@ import {PickupCounter,type PickupLocation} from './pickup-counter';
 import {GiftAddress} from './gift-address';
 
 export type GiftItem={id:string;name:string;description:string;nameEn?:string;descriptionEn?:string;imageId?:string;price:number;stock:number;active:boolean};
-export type GiftConfig={enabled:boolean;shippingFee:number;items:GiftItem[];pickupCounters?:PickupLocation[]};
+export type GiftPromotion={id:string;name:string;minTickets:number;giftIds:string[];channels:('WEB'|'POS'|'CTV')[];enabled:boolean;startDate?:string;endDate?:string;maxUses?:number|null};
+export type GiftConfig={enabled:boolean;shippingFee:number;items:GiftItem[];promotions?:GiftPromotion[];pickupCounters?:PickupLocation[]};
 export const giftMoney=(n:number)=>n.toLocaleString('vi-VN')+' đ';
 
 export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;initialCheckout?:boolean}){
