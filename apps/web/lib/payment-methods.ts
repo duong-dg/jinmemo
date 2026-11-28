@@ -7,3 +7,7 @@ export function manualOptionLabel(option:ManualOption|undefined,en=false){return
 export function manualOptionInstructions(option:ManualOption|undefined,en=false){return option?(en?option.englishInstructions||option.instructions:option.instructions)||'':'';}
 export const isManualPayment=(method:string|undefined):method is 'CASH'|'PAY_LATER'|`MANUAL_${string}`=>method==='CASH'||method==='PAY_LATER'||!!method&&/^MANUAL_[a-zA-Z0-9_-]{1,60}$/.test(method);
 export function webPaymentMethods(providers:string[]=[],manualIds:readonly string[]=manualPaymentMethods){return [...manualIds.filter(isManualPayment),...new Set(providers.filter(isOnlinePayment).map(p=>p==='VNPAY'?'VNPAY_QR':p))];}
+
+export function checkoutPaymentMethods(methods:readonly string[],requiresAdvancePayment=false){
+ return methods.filter(method=>isOnlinePayment(method)||!requiresAdvancePayment&&isManualPayment(method));
+}

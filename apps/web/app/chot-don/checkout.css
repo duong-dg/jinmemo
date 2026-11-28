@@ -5,6 +5,7 @@
 .combined-checkout h2 {font-size:1.25rem;margin:0 0 12px}
 .combined-summary {position:sticky;top:104px}
 .combined-summary > p {margin:8px 0}
+.combined-checkout .combined-payment-help{padding:12px 14px;border-radius:10px;background:#fff7ec;color:#805329;font-size:14px;line-height:1.6}
 .combined-summary .button {width:100%;justify-content:center;margin-top:12px}
 .combined-summary .combined-consent {display:flex;align-items:flex-start;gap:8px;font-size:.9rem;margin-top:12px}
 .combined-summary .combined-consent input {width:auto;margin-top:4px}
