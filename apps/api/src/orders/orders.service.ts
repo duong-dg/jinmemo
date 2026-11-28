@@ -1,3 +1,4 @@
+import {releaseIneligibleTicketGift} from '../gifts/ticket-gift';
 import{ManualMethods}from'../payments/manual-methods';
 import{validateTrip}from'../transport/transport.schema';
 import{calculateOnlineQuote,checkOnlineVoucher}from'../pricing/online-discount';
@@ -187,6 +188,7 @@ export class OrdersService {
         for (const ticket of action.tickets) {const ticketId=randomUUID();await client.query('INSERT INTO jinmemo_order_tickets(id,order_id,code,code_hash,kind,covers,note) VALUES ($1,$2,$3,$4,$5,$6,$7)',
           [ticketId, id, ticket.code, hash(ticket.code), ticket.kind, ticket.covers, ticket.note]);await this.stock.use(client,row,ticket,ticketId);}
       }
+      if(['CANCEL','ARCHIVE'].includes(action.action))await releaseIneligibleTicketGift(client,id,adminId);
       await client.query('UPDATE jinmemo_orders SET version=version+1 WHERE id=$1', [id]);
       await client.query('INSERT INTO jinmemo_order_actions(id,order_id,request_hash,admin_id,action,note) VALUES ($1,$2,$3,$4,$5,$6)', [action.requestId,id,requestHash,adminId,action.action,action.note]);
       await client.query('INSERT INTO jinmemo_audit(id,admin_id,action,entity_id) VALUES ($1,$2,$3,$4)', [randomUUID(),adminId,`order.${action.action.toLowerCase()}`,id]);

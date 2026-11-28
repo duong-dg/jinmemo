@@ -6,6 +6,7 @@ import {newDb} from 'pg-mem';
 import {Test} from '@nestjs/testing';
 import {AppModule} from '../app.module';
 import {RequestLimit} from '../http/request-limit';
+import {reserveTicketGift,releaseIneligibleTicketGift} from './ticket-gift';
 
 test('gift checkout charges shipping once, prevents repeat stock deductions and restores cancelled orders',async(t)=>{
  t.mock.method(RequestLimit.prototype,'check',()=>{});
@@ -96,5 +97,22 @@ test('gift checkout charges shipping once, prevents repeat stock deductions and 
   assert.equal((await call('/gifts',eventOrder)).status,201);
   const eventSaved=(await pool.query('SELECT data FROM jinmemo_gift_orders WHERE id=$1',[eventOrder.requestId])).rows[0].data;
   assert.equal(eventSaved.address,'Điểm nhận tại Ký Ức');assert.equal(eventSaved.ticketCartCode,ticketCode);assert.equal(eventSaved.ticketCart,undefined,'private access key must not be stored in gift order');
+  assert.equal((await call('/admin/gifts/orders/'+eventOrder.requestId,{status:'CANCELLED'},cookie)).status,201);
+  const latest=(await(await call('/admin/gifts',undefined,cookie)).json()).config;
+  assert.equal((await call('/admin/gifts',{...latest,promotions:[{...promotion,productIds:['memories'],minTickets:2}]},cookie)).status,201);
+  await pool.query('UPDATE jinmemo_orders SET snapshot=$1 WHERE id=$2',[JSON.stringify({productId:'memories',lines:[{quantity:2}]}),orderId]);
+  const giftClient=await pool.connect();
+  try{
+   await giftClient.query('BEGIN');await reserveTicketGift(giftClient,{id:cartId,code:ticketCode,channel:'WEB',contact:{name:'Guest',phone:'0901234567'},items:[{productId:'memories',quantities:{ADULT:2}}]});await giftClient.query('COMMIT');
+   assert.equal((await(await call('/gifts')).json()).data.items[0].stock,2);
+   await pool.query("UPDATE jinmemo_orders SET booking_status='CANCELLED' WHERE id=$1",[orderId]);
+   await giftClient.query('BEGIN');await releaseIneligibleTicketGift(giftClient,orderId,'fixture');await giftClient.query('COMMIT');
+   await giftClient.query('BEGIN');await releaseIneligibleTicketGift(giftClient,orderId,'fixture');await giftClient.query('COMMIT');
+   assert.equal((await pool.query('SELECT status FROM jinmemo_gift_orders WHERE id=$1',[cartId])).rows[0].status,'CANCELLED');
+   assert.equal((await(await call('/gifts')).json()).data.items[0].stock,3,'cancellation restores stock only once');
+  }finally{giftClient.release();}
+  const finalConfig=(await(await call('/admin/gifts',undefined,cookie)).json()).config;
+  assert.equal((await call('/admin/gifts',{...finalConfig,items:finalConfig.items.map((item:any)=>({...item,stock:0}))},cookie)).status,201);
+  assert.equal((await(await call('/gifts')).json()).data.promotions.length,0,'out-of-stock gift campaigns are hidden');
  }finally{await app.close();}
 });
