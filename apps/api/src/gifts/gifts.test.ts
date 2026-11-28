@@ -1,12 +1,14 @@
 import 'reflect-metadata';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import {newDb} from 'pg-mem';
 import {Test} from '@nestjs/testing';
 import {AppModule} from '../app.module';
+import {RequestLimit} from '../http/request-limit';
 
-test('gift checkout charges shipping once, prevents repeat stock deductions and restores cancelled orders',async()=>{
+test('gift checkout charges shipping once, prevents repeat stock deductions and restores cancelled orders',async(t)=>{
+ t.mock.method(RequestLimit.prototype,'check',()=>{});
  process.env.NODE_ENV='test';
  process.env.SEED_DEMO_DATA='false';
  process.env.PUBLIC_BASE_URL='https://gifts.example.test';
@@ -59,5 +61,31 @@ test('gift checkout charges shipping once, prevents repeat stock deductions and 
   assert.equal((await call('/admin/gifts/orders/'+openOrder.id,{status:'COMPLETED'},cookie)).status,201);
   current=(await(await call('/admin/gifts',undefined,cookie)).json()).config;
   assert.equal((await call('/admin/gifts',{...current,items:[]},cookie)).status,201);
+  current=(await(await call('/admin/gifts',undefined,cookie)).json()).config;
+  const doll=randomUUID(),modelA=randomUUID(),modelB=randomUUID();
+  const models={...current,ticketPickup:{name:'Ký Ức Hội An',address:'Điểm nhận tại Ký Ức',productIds:['memories']},items:[{id:doll,name:'Búp bê',description:'',price:350000,stock:3,active:true,options:[{id:modelA,name:'Mẫu A'},{id:modelB,name:'Mẫu B'}]}]};
+  assert.equal((await call('/admin/gifts',models,cookie)).status,201);
+  const catalog=(await(await call('/gifts')).json()).data;
+  assert.equal(catalog.items.length,2);assert.equal(catalog.items[0].parentId,doll);assert.equal(catalog.items[0].price,catalog.items[1].price);
+  const variants={...pickup,requestId:randomUUID(),pickupCounterId:counterId,expectedTotal:1400000,lines:[{id:modelA,quantity:2},{id:modelB,quantity:2}]};
+  assert.equal((await call('/gifts',variants)).status,409,'combined models must not exceed shared stock');
+  const selected={...variants,expectedTotal:1050000,lines:[{id:modelA,quantity:1},{id:modelB,quantity:2}]};
+  const fake={...selected,requestId:randomUUID(),ticketCart:{code:'JC1234567890',accessKey:'a'.repeat(64)}};
+  assert.equal((await call('/gifts',fake)).status,409,'event pickup needs a valid qualifying ticket order');
+  assert.equal((await call('/gifts',selected)).status,201);
+  assert.equal((await call('/gifts',selected)).status,201,'retry cannot deduct stock twice');
+  const savedModels=(await pool.query('SELECT data FROM jinmemo_gift_orders WHERE id=$1',[selected.requestId])).rows[0].data;
+  assert.equal(savedModels.lines[1].optionName,'Mẫu B');assert.equal(savedModels.lines[1].parentId,doll);
+  assert.equal((await(await call('/gifts')).json()).data.items[0].stock,0);
+  assert.equal((await call('/admin/gifts/orders/'+selected.requestId,{status:'CANCELLED'},cookie)).status,201);
+  assert.equal((await(await call('/gifts')).json()).data.items[0].stock,3);
+  const cartId=randomUUID(),orderId=randomUUID(),ticketKey='b'.repeat(64),ticketCode='JCABCDEF1234';
+  await pool.query('INSERT INTO jinmemo_carts(id,code,request_id,request_hash,channel,access_hash,secret,total)VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[cartId,ticketCode,randomUUID(),'fixture','WEB',createHash('sha256').update(ticketKey).digest('hex'),'encrypted-fixture',600000]);
+  await pool.query('INSERT INTO jinmemo_orders(id,code,request_id,request_hash,access_hash,snapshot,contact,booking_status)VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[orderId,'JM'+orderId.slice(0,8),randomUUID(),'fixture','fixture',JSON.stringify({productId:'memories'}),'{}','CONFIRMED']);
+  await pool.query('INSERT INTO jinmemo_cart_orders(cart_id,order_id,position)VALUES($1,$2,0)',[cartId,orderId]);
+  const eventOrder={...selected,requestId:randomUUID(),pickupCounterId:undefined,ticketCart:{code:ticketCode,accessKey:ticketKey}};
+  assert.equal((await call('/gifts',eventOrder)).status,201);
+  const eventSaved=(await pool.query('SELECT data FROM jinmemo_gift_orders WHERE id=$1',[eventOrder.requestId])).rows[0].data;
+  assert.equal(eventSaved.address,'Điểm nhận tại Ký Ức');assert.equal(eventSaved.ticketCartCode,ticketCode);assert.equal(eventSaved.ticketCart,undefined,'private access key must not be stored in gift order');
  }finally{await app.close();}
 });

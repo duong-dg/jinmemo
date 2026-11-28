@@ -18,13 +18,13 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
  const search=areaSearchText(query);
  const visibleItems=config?.items.filter(row=>areaSearchText(row.name+' '+row.description).includes(search))||[];
  function openEditor(){setError('');setNotice('');setEditing(true);dialog.current?.showModal();}
- const [draft,setDraft]=useState({id:'',name:'',description:'',nameEn:'',descriptionEn:'',price:'',stock:'',imageId:undefined as string|undefined,active:false});
+ const [draft,setDraft]=useState({id:'',name:'',description:'',nameEn:'',descriptionEn:'',price:'',stock:'',imageId:undefined as string|undefined,active:false,options:[] as {id:string;name:string;nameEn?:string}[]});
  const [shippingFee,setShippingFee]=useState(''),[enabled,setEnabled]=useState(false),[promotions,setPromotions]=useState<GiftPromotion[]>([]);
  const product= draft.id ? config?.items.find(item=>item.id===draft.id) : undefined;
  const valid=!!draft.name.trim()&&draft.price!==''&&draft.stock!==''&&Number.isInteger(Number(draft.price))&&Number(draft.price)>0&&Number(draft.price)<=100000000&&Number.isSafeInteger(Number(draft.stock))&&Number(draft.stock)>=0;
  const item={...draft,name:draft.name.trim(),price:Number(draft.price),stock:Number(draft.stock)};
- const dirty=!product||(['name','description','nameEn','descriptionEn','price','stock','active','imageId'] as const).some(key=>product[key]!==item[key]);
- function reset(){setDraft({id:'',name:'',description:'',nameEn:'',descriptionEn:'',price:'',stock:'',imageId:undefined,active:false});}
+ const dirty=!product||(['name','description','nameEn','descriptionEn','price','stock','active','imageId','options'] as const).some(key=>product[key]!==item[key]);
+ function reset(){setDraft({id:'',name:'',description:'',nameEn:'',descriptionEn:'',price:'',stock:'',imageId:undefined,active:false,options:[]});}
  async function run(action:()=>Promise<void>){
   setBusy(true);setError('');setNotice('');
   try{await action();}catch(e){setError((e as Error).message);}finally{setBusy(false);}
@@ -45,7 +45,7 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
      <tbody>{visibleItems.map(row=><tr key={row.id}>
       <td><strong>{row.name}</strong></td><td>{giftMoney(row.price)}</td><td>{row.stock}</td><td>{row.active?'Đang hiện':'Đang ẩn'}</td>
       <td><button className="outline-button" type="button" aria-label={'Sửa '+row.name} disabled={busy} onClick={()=>{
-       setDraft({...row,nameEn:row.nameEn||'',descriptionEn:row.descriptionEn||'',price:String(row.price),stock:String(row.stock),imageId:row.imageId});
+       setDraft({...row,nameEn:row.nameEn||'',descriptionEn:row.descriptionEn||'',price:String(row.price),stock:String(row.stock),imageId:row.imageId,options:row.options||[]});
        openEditor();
       }}>Sửa</button>
       <button className="outline-button gift-delete" type="button" aria-label={'Xóa '+row.name} disabled={busy} onClick={()=>{
@@ -63,7 +63,7 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
    <form onSubmit={e=>{
     e.preventDefault();if(!valid||!dirty||busy||(!draft.id&&config.items.length>=200))return;
     void run(async()=>{
-     const saved={...item,id:draft.id||crypto.randomUUID()};
+     const saved={...item,options:draft.options.filter(option=>option.name.trim()).map(option=>({...option,name:option.name.trim()})),id:draft.id||crypto.randomUUID()};
      const items=draft.id?config.items.map(row=>row.id===saved.id?saved:row):[saved,...config.items];
      setConfig(await adminApi('gifts',{...config,items}));dialog.current?.close();setNotice('Đã lưu sản phẩm.');
     });
@@ -81,6 +81,7 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
       <label>Số lượng còn bán<input type="number" min={0} required value={draft.stock} onChange={e=>setDraft({...draft,stock:e.target.value})}/></label>
       <label>Mô tả<textarea maxLength={2000} value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})}/></label>
      </div>
+     <label>Mẫu / màu (cùng giá, mỗi dòng một lựa chọn)<textarea rows={5} value={draft.options.map(option=>option.name).join('\n')} placeholder={'Búp bê A\nBúp bê B\nBúp bê C'} onChange={e=>{const names=e.target.value.split('\n');setDraft({...draft,options:names.map((name,index)=>({id:draft.options[index]?.id||crypto.randomUUID(),name}))});}}/><small>Tồn kho dùng chung cho các mẫu. Để trống nếu không có lựa chọn.</small></label>
      <ImageField label="Ảnh sản phẩm" value={draft.imageId?{id:draft.imageId,alt:draft.name}:null} onChange={image=>setDraft({...draft,imageId:image?.id})}/>
      <label className="checkbox-label"><input type="checkbox" checked={draft.active} onChange={e=>setDraft({...draft,active:e.target.checked})}/> Hiện sản phẩm</label>
      {error&&<p className="admin-error" role="alert">{error}</p>}
@@ -96,6 +97,10 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
   }}>
    <fieldset className="config-card" disabled={busy}>
     <h2>Thiết lập giao hàng</h2>
+    <h3>Nhận quà tại điểm trải nghiệm</h3>
+    <div className="field-grid"><label>Tên điểm nhận<input value={config.ticketPickup?.name||''} placeholder="Ký Ức Hội An" onChange={e=>setConfig({...config,ticketPickup:{...(config.ticketPickup||{name:'',address:'',productIds:[]}),name:e.target.value}})}/></label><label>Địa chỉ điểm nhận<input value={config.ticketPickup?.address||''} onChange={e=>setConfig({...config,ticketPickup:{...(config.ticketPickup||{name:'',address:'',productIds:[]}),address:e.target.value}})}/></label><label>Pickup name · English<input value={config.ticketPickup?.nameEn||''} onChange={e=>setConfig({...config,ticketPickup:{...(config.ticketPickup||{name:'',address:'',productIds:[]}),nameEn:e.target.value}})}/></label><label>Address · English<input value={config.ticketPickup?.addressEn||''} onChange={e=>setConfig({...config,ticketPickup:{...(config.ticketPickup||{name:'',address:'',productIds:[]}),addressEn:e.target.value}})}/></label></div>
+    <p>Hiện lựa chọn này khi khách mua kèm một trong các vé sau:</p>
+    {ticketProducts.map(product=><label className="checkbox-label" key={product.id}><input type="checkbox" checked={config.ticketPickup?.productIds.includes(product.id)||false} onChange={e=>{const current=config.ticketPickup||{name:'',address:'',productIds:[]};setConfig({...config,ticketPickup:{...current,productIds:e.target.checked?[...current.productIds,product.id]:current.productIds.filter(id=>id!==product.id)}});}}/>{product.name}</label>)}
     <p className="admin-hint">Bật/tắt quà lưu niệm tại <a href="/admin/phan-he">Cài đặt → Bật / tắt phân hệ</a>.</p>
     <label>Phí giao mỗi đơn trong Việt Nam (VND)<input type="number" min={0} max={10000000} step={1} required value={shippingFee} onChange={e=>setShippingFee(e.target.value)}/></label>
    <p className="admin-hint">Nhận tại quầy miễn phí.</p>

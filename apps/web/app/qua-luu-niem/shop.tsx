@@ -10,14 +10,16 @@ import {PickupCounter,type PickupLocation} from './pickup-counter';
 import {GiftAddress} from './gift-address';
 import {localizedPath} from '../../lib/i18n';
 
-export type GiftItem={id:string;name:string;description:string;nameEn?:string;descriptionEn?:string;imageId?:string;price:number;stock:number;active:boolean};
+export type GiftItem={id:string;name:string;description:string;nameEn?:string;descriptionEn?:string;imageId?:string;price:number;stock:number;active:boolean;options?:{id:string;name:string;nameEn?:string}[];parentId?:string;baseName?:string;optionName?:string};
 export type GiftPromotion={id:string;name:string;minTickets:number;giftIds:string[];productIds?:string[];channels:('WEB'|'POS'|'CTV')[];enabled:boolean;startDate?:string;endDate?:string;maxUses?:number|null};
-export type GiftConfig={enabled:boolean;shippingFee:number;items:GiftItem[];promotions?:GiftPromotion[];pickupCounters?:PickupLocation[]};
+export type GiftConfig={enabled:boolean;shippingFee:number;items:GiftItem[];promotions?:GiftPromotion[];ticketPickup?:{name:string;nameEn?:string;address:string;addressEn?:string;productIds:string[]};pickupCounters?:PickupLocation[]};
 export const giftMoney=(n:number)=>n.toLocaleString('vi-VN')+' đ';
 
 export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;initialCheckout?:boolean}){
  const locale=useLocale(),t=translator(locale);
  const gifts=useGiftCart();
+ const [models,setModels]=useState<Record<string,string>>({});
+ const browseItems=catalog.items.filter(item=>!item.parentId||item.id===(models[item.parentId]||catalog.items.find(row=>row.parentId===item.parentId)?.id));
  const counts=Object.fromEntries(catalog.items.map(item=>[item.id,Math.min(item.stock,gifts[item.id]?.quantity||0)]));
  const [delivery,setDelivery]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[code,setCode]=useState('');
@@ -68,7 +70,7 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
   }}>
    <fieldset disabled={busy} className={checkout?'gift-layout':'gift-browse'}>
     <section className="gift-products" aria-label={t("Sản phẩm")}>
-     {(checkout?lines:catalog.items).map(item=>{
+     {(checkout?lines:browseItems).map(item=>{
       const quantity=counts[item.id]||0;
       const adjust=(amount:number)=>updateGiftCart(current=>{
        if(!current[item.id]&&Object.keys(current).length>=20)return current;
@@ -82,6 +84,7 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
        {item.imageId?<img src={'/api/v1/media/'+item.imageId} alt={item.name} width={240} height={180} loading="lazy"/>:<div className="gift-placeholder" aria-hidden="true">✦</div>}
        <div className="gift-product-copy">
         <h2>{item.name}</h2>{item.description&&<p>{item.description}</p>}
+        {item.parentId&&!checkout&&<label className="gift-model-label">{locale==='en'?'Style / colour':'Mẫu / màu'}<select value={item.id} onChange={e=>setModels({...models,[item.parentId!]:e.target.value})}>{catalog.items.filter(row=>row.parentId===item.parentId).map(row=><option key={row.id} value={row.id}>{row.optionName}</option>)}</select></label>}
         <strong>{giftMoney(item.price)}</strong>
         <small>{item.stock?t('Còn ')+item.stock+t(' sản phẩm'):t('Hết hàng')}</small>
         {checkout?<div className="package-stepper gift-stepper">
