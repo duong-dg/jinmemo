@@ -6,7 +6,7 @@ import {ImageField} from '../shared/media-picker';
 import {areaSearchText} from '../../../lib/ride-area-search';
 import {blogProductChoices} from '../../../lib/product-domains';
 import './gift-admin.css';
-import {giftMoney,type GiftConfig,type GiftPromotion} from '../../qua-luu-niem/shop';
+import {giftMoney,type GiftConfig} from '../../qua-luu-niem/shop';
 
 type Config=GiftConfig&{version:number};
 export function GiftEditor({view='products'}:{view?:'products'|'orders'|'settings'}){
@@ -19,7 +19,7 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
  const visibleItems=config?.items.filter(row=>areaSearchText(row.name+' '+row.description).includes(search))||[];
  function openEditor(){setError('');setNotice('');setEditing(true);dialog.current?.showModal();}
  const [draft,setDraft]=useState({id:'',name:'',description:'',nameEn:'',descriptionEn:'',price:'',stock:'',imageId:undefined as string|undefined,active:false,options:[] as {id:string;name:string;nameEn?:string;imageId?:string}[]});
- const [shippingFee,setShippingFee]=useState(''),[enabled,setEnabled]=useState(false),[promotions,setPromotions]=useState<GiftPromotion[]>([]);
+ const [shippingFee,setShippingFee]=useState(''),[enabled,setEnabled]=useState(false);
  const product= draft.id ? config?.items.find(item=>item.id===draft.id) : undefined;
  const valid=!!draft.name.trim()&&draft.price!==''&&draft.stock!==''&&Number.isInteger(Number(draft.price))&&Number(draft.price)>0&&Number(draft.price)<=100000000&&Number.isSafeInteger(Number(draft.stock))&&Number(draft.stock)>=0;
  const item={...draft,name:draft.name.trim(),price:Number(draft.price),stock:Number(draft.stock)};
@@ -29,7 +29,7 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
   setBusy(true);setError('');setNotice('');
   try{await action();}catch(e){setError((e as Error).message);}finally{setBusy(false);}
  }
- async function load(){const data=await adminApi('gifts');setConfig(data.config);setShippingFee(String(data.config.shippingFee));setEnabled(data.config.enabled);setPromotions(data.config.promotions||[]);if(view==='settings'){const products=await adminApi('products');setTicketProducts(blogProductChoices<{id:string;name:string;transport?:unknown;status?:string}>(products.data));}}
+ async function load(){const data=await adminApi('gifts');setConfig(data.config);setShippingFee(String(data.config.shippingFee));setEnabled(data.config.enabled);if(view==='settings'){const products=await adminApi('products');setTicketProducts(blogProductChoices<{id:string;name:string;transport?:unknown;status?:string}>(products.data));}}
  useEffect(()=>{if(view!=='orders')void run(load);},[view]);
  return <section>
   {error&&!editing&&<p className="admin-error" role="alert">{error}</p>}
@@ -93,7 +93,7 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
   </>}
   {view==='settings'&&config&&<form onSubmit={e=>{
    e.preventDefault();if(!e.currentTarget.reportValidity()||busy||!shippingFee.trim())return;
-   void run(async()=>{setConfig(await adminApi('gifts',{...config,enabled,shippingFee:Number(shippingFee),promotions}));setNotice('Đã lưu thiết lập giao hàng và ưu đãi.');});
+   void run(async()=>{setConfig(await adminApi('gifts',{...config,enabled,shippingFee:Number(shippingFee)}));setNotice('Đã lưu thiết lập giao hàng.');});
   }}>
    <fieldset className="config-card" disabled={busy}>
     <h2>Thiết lập giao hàng</h2>
@@ -104,15 +104,6 @@ export function GiftEditor({view='products'}:{view?:'products'|'orders'|'setting
     <p className="admin-hint">Bật/tắt quà lưu niệm tại <a href="/admin/phan-he">Cài đặt → Bật / tắt phân hệ</a>.</p>
     <label>Phí giao mỗi đơn trong Việt Nam (VND)<input type="number" min={0} max={10000000} step={1} required value={shippingFee} onChange={e=>setShippingFee(e.target.value)}/></label>
    <p className="admin-hint">Nhận tại quầy miễn phí.</p>
-   <h2>Ưu đãi tặng quà theo số vé</h2>
-   <p className="admin-hint">Chọn mốc số vé và kênh áp dụng. Phần hiển thị/quà tặng trong giỏ sẽ dùng đúng cấu hình này.</p>
-   {promotions.map((promo,index)=>{const update=(patch:Partial<GiftPromotion>)=>setPromotions(rows=>rows.map((row,i)=>i===index?{...row,...patch}:row));const toggle=(values:string[],id:string)=>values.includes(id)?values.filter(value=>value!==id):[...values,id];return <div key={promo.id} className="config-card gift-promotion"><div className="field-grid"><label>Tên chương trình<input required maxLength={120} value={promo.name} onChange={e=>update({name:e.target.value})}/></label><label>Số vé tối thiểu<input required type="number" min={1} max={10000} value={promo.minTickets} onChange={e=>update({minTickets:Number(e.target.value)})}/></label></div>
-    <div className="field-grid"><label>Bắt đầu áp dụng<input type="date" value={promo.startDate||''} max={promo.endDate||undefined} onChange={e=>update({startDate:e.target.value||undefined})}/></label><label>Kết thúc áp dụng<input type="date" value={promo.endDate||''} min={promo.startDate||undefined} onChange={e=>update({endDate:e.target.value||undefined})}/></label></div><p className="admin-hint">Theo ngày đặt đơn, giờ Việt Nam. Để trống để không giới hạn ngày bắt đầu hoặc kết thúc.</p>
-    <fieldset className="gift-promotion-options"><legend>Vé / tour áp dụng</legend><label className="checkbox-label"><input type="checkbox" checked={!promo.productIds?.length} onChange={e=>update({productIds:e.target.checked?[]:ticketProducts.slice(0,1).map(product=>product.id)})}/> Tất cả vé / tour</label><small>Chỉ số vé thuộc các sản phẩm được chọn mới tính vào mốc nhận quà.</small><div className="gift-promotion-checks">{ticketProducts.map(product=><label className="checkbox-label" key={product.id}><input type="checkbox" checked={!!promo.productIds?.includes(product.id)} onChange={()=>update({productIds:toggle(promo.productIds||[],product.id)})}/>{product.name}</label>)}</div></fieldset>
-    <fieldset className="gift-promotion-options"><legend>Quà khách được chọn</legend><div className="gift-promotion-checks">{config.items.filter(item=>item.active||promo.giftIds.includes(item.id)).map(item=><label className="checkbox-label" key={item.id}><input type="checkbox" checked={promo.giftIds.includes(item.id)} onChange={()=>update({giftIds:toggle(promo.giftIds,item.id)})}/>{item.name}{!item.active?' (đang ẩn)':''}</label>)}</div>{!promo.giftIds.length&&<small role="alert">Chọn ít nhất một món quà trước khi lưu.</small>}</fieldset>
-    <fieldset className="gift-promotion-options"><legend>Kênh áp dụng</legend><div className="gift-promotion-channels">{(['WEB','POS','CTV'] as const).map(channel=><label className="checkbox-label" key={channel}><input type="checkbox" checked={promo.channels.includes(channel)} onChange={()=>update({channels:toggle(promo.channels,channel) as GiftPromotion['channels']})}/>{({WEB:'Website online',POS:'Bán tại quầy',CTV:'Cộng tác viên'})[channel]}</label>)}</div>{!promo.channels.length&&<small role="alert">Chọn ít nhất một kênh bán.</small>}</fieldset>
-    <label className="checkbox-label"><input type="checkbox" checked={promo.enabled} onChange={e=>update({enabled:e.target.checked})}/> Đang áp dụng</label><button type="button" className="outline-button gift-delete" onClick={()=>setPromotions(rows=>rows.filter((_,i)=>i!==index))}>Xóa chương trình</button></div>;})}
-   <button type="button" className="outline-button" onClick={()=>setPromotions(rows=>[...rows,{id:crypto.randomUUID(),name:'Mua vé tặng quà',minTickets:5,giftIds:config.items.filter(item=>item.active).slice(0,1).map(item=>item.id),channels:['WEB'],enabled:false,maxUses:null}])}>Thêm chương trình</button>
    <br/><button className="button" disabled={!shippingFee.trim()||!Number.isInteger(Number(shippingFee))||Number(shippingFee)<0||Number(shippingFee)>10000000}>Lưu thiết lập</button>
    </fieldset>
   </form>}
