@@ -66,6 +66,12 @@ test('gift checkout charges shipping once, prevents repeat stock deductions and 
   const imageA=randomUUID(),imageB=randomUUID();
   const models={...current,ticketPickup:{name:'Ký Ức Hội An',address:'Điểm nhận tại Ký Ức',productIds:['memories']},items:[{id:doll,name:'Búp bê',nameEn:'Doll',description:'Quà handmade',descriptionEn:'Handmade gift',price:350000,stock:3,active:true,options:[{id:modelA,name:'Mẫu A',nameEn:'Style A',imageId:imageA},{id:modelB,name:'Mẫu B',nameEn:'Style B',imageId:imageB}]}]};
   assert.equal((await call('/admin/gifts',models,cookie)).status,201);
+  let promotionConfig=(await(await call('/admin/gifts',undefined,cookie)).json()).config;
+  const promotion={id:randomUUID(),name:'Mua vé nhận quà',minTickets:5,giftIds:[doll],productIds:['demo-memories'],channels:['WEB'],enabled:true,maxUses:null};
+  assert.equal((await call('/admin/gifts',{...promotionConfig,promotions:[promotion]},cookie)).status,201,'catalog IDs need not be UUIDs');
+  promotionConfig=(await(await call('/admin/gifts',undefined,cookie)).json()).config;
+  const invalidPromotion=await call('/admin/gifts',{...promotionConfig,promotions:[{...promotion,giftIds:[]}]},cookie);
+  assert.equal(invalidPromotion.status,400);assert.match(JSON.stringify((await invalidPromotion.json()).message),/Chương trình.*Quà tặng/);
   const catalog=(await(await call('/gifts')).json()).data;
   assert.equal(catalog.items.length,2);assert.equal(catalog.items[0].parentId,doll);assert.equal(catalog.items[0].price,catalog.items[1].price);
   const english=(await(await call('/gifts?lang=en')).json()).data.items;

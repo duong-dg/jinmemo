@@ -9,7 +9,7 @@ import {DatabaseService} from '../database/database.module';
 import {RequestLimit} from '../http/request-limit';
 
 const item=z.object({id:z.uuid(),name:z.string().trim().min(1).max(150),description:z.string().max(2000),nameEn:z.string().trim().max(150).optional(),descriptionEn:z.string().max(2000).optional(),imageId:z.uuid().optional(),price:z.number().int().positive().max(100000000),stock:z.number().int().min(0),active:z.boolean(),options:z.array(z.object({id:z.uuid(),name:z.string().trim().min(1).max(100),nameEn:z.string().trim().max(100).optional(),imageId:z.uuid().optional()}).strict()).max(50).default([])}).strict();
-const promotion=z.object({id:z.uuid(),name:z.string().trim().min(1).max(120),minTickets:z.number().int().min(1).max(10000),giftIds:z.array(z.uuid()).min(1).max(20),productIds:z.array(z.uuid()).max(500).default([]),channels:z.array(z.enum(['WEB','POS','CTV'])).min(1).max(3),enabled:z.boolean(),startDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),endDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),maxUses:z.number().int().min(1).max(1000000).nullable().default(null)}).strict().refine(p=>!p.startDate||!p.endDate||p.startDate<=p.endDate,'Ngày kết thúc không hợp lệ.');
+const promotion=z.object({id:z.uuid(),name:z.string().trim().min(1).max(120),minTickets:z.number().int().min(1).max(10000),giftIds:z.array(z.uuid()).min(1).max(20),productIds:z.array(z.string().trim().min(1).max(100)).max(500).default([]),channels:z.array(z.enum(['WEB','POS','CTV'])).min(1).max(3),enabled:z.boolean(),startDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),endDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),maxUses:z.number().int().min(1).max(1000000).nullable().default(null)}).strict().refine(p=>!p.startDate||!p.endDate||p.startDate<=p.endDate,'Ngày kết thúc không hợp lệ.');
 const settings=z.object({version:z.number().int().nonnegative(),enabled:z.boolean(),shippingFee:z.number().int().min(0).max(10000000),items:z.array(item).max(200),promotions:z.array(promotion).max(100).default([]),ticketPickup:z.object({name:z.string().trim().max(150),nameEn:z.string().trim().max(150).default(''),address:z.string().trim().max(500),addressEn:z.string().trim().max(500).default(''),productIds:z.array(z.string().min(1).max(100)).max(200)}).strict().optional()}).strict();
 const order=z.object({
  requestId:z.uuid(), fulfillment:z.enum(['PICKUP','DELIVERY']),expectedTotal:z.number().int().positive(),
@@ -21,7 +21,11 @@ const order=z.object({
 const initial={version:0,enabled:false,shippingFee:50000,items:[] as z.infer<typeof item>[],promotions:[] as z.infer<typeof promotion>[]};
 function parse<T>(schema:z.ZodType<T>,body:unknown):T{
  const result=schema.safeParse(body);
- if(!result.success)throw new BadRequestException('Kiểm tra thông tin quà lưu niệm và số tiền.');
+ if(!result.success){
+  const labels:Record<string,string>={promotions:'Chương trình',items:'Sản phẩm',options:'Mẫu / màu',productIds:'Vé áp dụng',giftIds:'Quà tặng',channels:'Kênh bán',name:'Tên',nameEn:'Tên tiếng Anh',description:'Mô tả',minTickets:'Số vé tối thiểu',startDate:'Ngày bắt đầu',endDate:'Ngày kết thúc',price:'Giá bán',stock:'Tồn kho',shippingFee:'Phí giao',ticketPickup:'Điểm nhận quà',imageId:'Ảnh',version:'Phiên bản dữ liệu'};
+  const messages=result.error.issues.slice(0,4).map(issue=>{const field=issue.path.map(part=>typeof part==='number'?String(part+1):labels[String(part)]||String(part)).join(' → ');const reason=issue.code==='unrecognized_keys'?'Có trường cấu hình không được hỗ trợ. Cập nhật ứng dụng rồi tải lại trang.':issue.code==='too_small'?'Chưa điền hoặc chưa chọn đủ thông tin.':issue.code==='too_big'?'Giá trị vượt giới hạn cho phép.':issue.code==='custom'?issue.message:'Giá trị không hợp lệ. Kiểm tra lại trường này.';return (field?field+': ':'')+reason;});
+  throw new BadRequestException(messages);
+ }
  return result.data;
 }
 
