@@ -6,6 +6,8 @@ import {useEffect,useRef,useState} from 'react';
 import './shop.css';
 import {useGiftCart,updateGiftCart} from '../../lib/gift-cart';
 import {GiftModelPicker} from './gift-model-picker';
+import {giftAdditionLimit,giftCartAvailable} from '../../lib/gift-availability';
+import {saveGiftHandoff} from '../../lib/gift-handoff';
 import {CartIcon} from '../components/cart-icon';
 import {PickupCounter,type PickupLocation} from './pickup-counter';
 import {GiftAddress} from './gift-address';
@@ -21,7 +23,8 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
  const gifts=useGiftCart();
  const [picking,setPicking]=useState<{parentId:string;checkout:boolean}|null>(null);
  const browseItems=catalog.items.filter(item=>!item.parentId||item.id===catalog.items.find(row=>row.parentId===item.parentId)?.id);
- const counts=Object.fromEntries(catalog.items.map(item=>[item.id,Math.min(item.stock,gifts[item.id]?.quantity||0)]));
+ const counts=Object.fromEntries(catalog.items.map(item=>[item.id,gifts[item.id]?.quantity||0]));
+ const giftReady=giftCartAvailable(catalog.items,gifts);
  const [delivery,setDelivery]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[code,setCode]=useState('');
  const [address,setAddress]=useState(''),[checkout,setCheckout]=useState(initialCheckout),[receiving,setReceiving]=useState(initialCheckout);
@@ -43,13 +46,13 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
  const lines=catalog.items.filter(item=>counts[item.id]>0);
  const subtotal=lines.reduce((sum,item)=>sum+item.price*counts[item.id],0),fee=delivery?catalog.shippingFee:0;
  return <main className="section gift-shop" id="main">
-  {picking&&<GiftModelPicker buyNow={picking.checkout} items={catalog.items.filter(item=>(item.parentId||item.id)===picking.parentId).map(item=>({...item,stock:Math.max(0,Math.min(50-(gifts[item.id]?.quantity||0),item.stock-catalog.items.filter(row=>(row.parentId||row.id)===picking.parentId).reduce((sum,row)=>sum+(gifts[row.id]?.quantity||0),0)))}))} en={locale==='en'} onClose={()=>setPicking(null)} onSelect={(item,amount)=>{updateGiftCart(current=>{if(!current[item.id]&&Object.keys(current).length>=20)return current;const quantity=Math.min(50,(current[item.id]?.quantity||0)+Math.min(item.stock,amount));return quantity?{...current,[item.id]:{name:item.name,quantity}}:current;});const open=picking.checkout;setPicking(null);if(open)showCheckout(true);}}/>}
+  {picking&&<GiftModelPicker buyNow={picking.checkout} items={catalog.items.filter(item=>(item.parentId||item.id)===picking.parentId).map(item=>({...item,stock:giftAdditionLimit(catalog.items,gifts,item.id)}))} en={locale==='en'} onClose={()=>setPicking(null)} onSelect={(item,amount)=>{updateGiftCart(current=>{if(!current[item.id]&&Object.keys(current).length>=20)return current;const quantity=(current[item.id]?.quantity||0)+Math.min(giftAdditionLimit(catalog.items,current,item.id),amount);return quantity?{...current,[item.id]:{name:item.name,quantity}}:current;});const open=picking.checkout;setPicking(null);if(open)showCheckout(true);}}/>}
   <h1 ref={heading}>{t("Quà lưu niệm")}</h1>
   {!code&&checkout&&<div className="gift-view-actions"><button type="button" className="outline-button" disabled={busy} onClick={()=>showCheckout(false)}>{t("← Xem sản phẩm")}</button></div>}
   {code?<p role="status">{t("Đã đặt hàng. Mã đơn")}<strong>{code}</strong>{t(". JinMemo sẽ liên hệ để xác nhận.")}</p>:<form onSubmit={async event=>{
-   event.preventDefault();if(!checkout||!receiving||!lines.length||busy||delivery&&!address)return;
-   if(delivery){window.location.assign(localizedPath('/chot-don',locale));return;}
+   event.preventDefault();if(!checkout||!receiving||!lines.length||busy||!giftReady||delivery&&!address)return;
    const form=new FormData(event.currentTarget);
+   if(delivery){saveGiftHandoff({name:String(form.get('name')||'').trim(),phone:String(form.get('phone')||'').trim(),address,signature:JSON.stringify(gifts)});window.location.assign(localizedPath('/chot-don',locale));return;}
    const order={fulfillment:delivery?'DELIVERY':'PICKUP',name:String(form.get('name')),phone:String(form.get('phone')),address:delivery?address:'',...(!delivery&&pickupCounterId?{pickupCounterId}:{}),expectedTotal:subtotal+fee,lines:lines.map(item=>({id:item.id,quantity:counts[item.id]}))};
    const key=JSON.stringify(order);
    if(request.current?.key!==key)request.current={key,id:crypto.randomUUID()};
@@ -74,10 +77,11 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
     <section className="gift-products" aria-label={t("Sản phẩm")}>
      {(checkout?lines:browseItems).map(item=>{
       const quantity=counts[item.id]||0;
+      const canAdd=catalog.items.some(row=>(row.parentId||row.id)===(item.parentId||item.id)&&giftAdditionLimit(catalog.items,gifts,row.id)>0);
       const adjust=(amount:number)=>updateGiftCart(current=>{
        if(!current[item.id]&&Object.keys(current).length>=20)return current;
        const next={...current};
-       const quantity=Math.max(0,Math.min(item.stock,50,Math.min(item.stock,current[item.id]?.quantity||0)+amount));
+       const quantity=Math.max(0,(current[item.id]?.quantity||0)+(amount>0?Math.min(amount,giftAdditionLimit(catalog.items,current,item.id)):amount));
        if(quantity)next[item.id]={name:item.name,quantity};
        else delete next[item.id];
        return next;
@@ -91,13 +95,11 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
         {checkout?<div className="package-stepper gift-stepper">
          <button type="button" aria-label={t('Giảm ')+item.name} disabled={!quantity} onClick={()=>adjust(-1)}>−</button>
          <output aria-label={t('Số lượng ')+item.name}>{quantity}</output>
-         <button type="button" aria-label={t('Thêm ')+item.name} disabled={quantity>=Math.min(item.stock,50)||(!gifts[item.id]&&Object.keys(gifts).length>=20)} onClick={()=>adjust(1)}>+</button>
-        </div>:<div className="gift-select"><button type="button" className="button" disabled={!item.stock||(!gifts[item.id]&&Object.keys(gifts).length>=20)} onClick={()=>{
-         if(item.parentId){setPicking({parentId:item.parentId,checkout:true});return;}
-         if(!quantity)adjust(1);
-         showCheckout(true);
+         <button type="button" aria-label={t('Thêm ')+item.name} disabled={!giftAdditionLimit(catalog.items,gifts,item.id)} onClick={()=>adjust(1)}>+</button>
+        </div>:<div className="gift-select"><button type="button" className="button" disabled={!canAdd} onClick={()=>{
+         setPicking({parentId:item.parentId||item.id,checkout:true});
         }}>{item.stock?t('Chọn'):t('Hết hàng')}</button>
-         <button type="button" className="gift-add-to-cart" title={t("Thêm vào giỏ")} aria-label={t('Thêm ')+item.name+t(' vào giỏ')} disabled={quantity>=Math.min(item.stock,50)||(!gifts[item.id]&&Object.keys(gifts).length>=20)} onClick={()=>adjust(1)}>
+         <button type="button" className="gift-add-to-cart" title={t("Thêm vào giỏ")} aria-label={t('Thêm ')+item.name+t(' vào giỏ')} disabled={!canAdd} onClick={()=>setPicking({parentId:item.parentId||item.id,checkout:false})}>
           <CartIcon/> {t("Thêm vào giỏ")}
          </button>
         </div>}
@@ -105,10 +107,12 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
       </article>;
      })}
      {!catalog.items.length&&<p>{t("Quà lưu niệm đang được cập nhật.")}</p>}
+     {checkout&&Object.entries(gifts).filter(([id])=>!catalog.items.some(item=>item.id===id)).map(([id,line])=><article className="gift-product" key={id}><p>{line.name} · {locale==='en'?'No longer available':'Không còn mở bán'}</p><button type="button" className="outline-button" onClick={()=>updateGiftCart(current=>{const next={...current};delete next[id];return next;})}>{locale==='en'?'Remove from cart':'Xóa khỏi giỏ'}</button></article>)}
     </section>
     {checkout&&<aside className="gift-checkout" aria-label={t("Đơn hàng của bạn")}>
      <h2>{t("Đơn hàng của bạn")}</h2>
      {!lines.length?<p>{t("Chọn sản phẩm để bắt đầu đặt hàng.")}</p>:<>
+      {!giftReady&&<p role="alert">{locale==='en'?'A selected item is unavailable or the combined styles exceed stock. Reduce quantities or remove it from your cart.':'Có món không còn đủ hàng hoặc tổng các mẫu vượt tồn. Vui lòng giảm số lượng hoặc xóa món trong giỏ.'}</p>}
       <ul className="gift-order-lines">{lines.map(item=><li key={item.id}><span>{item.name} × {counts[item.id]}</span><strong>{giftMoney(item.price*counts[item.id])}</strong></li>)}</ul>
       {!receiving?<><p>{t("Tiền hàng")}<strong>{giftMoney(subtotal)}</strong></p>
        <button type="button" className="button" onClick={()=>setReceiving(true)}>{t("Thanh toán")}</button></>:<section>
@@ -126,7 +130,7 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
       <p>{delivery?(locale==='en'?'Advance online payment required. Continue to checkout.':'Giao trong Việt Nam cần thanh toán trước. Tiếp tục đến trang thanh toán.'):t('Thanh toán khi nhận hàng')}</p>
       {error&&<p role="alert">{error}</p>}
       <PolicyAgreement disabled={busy}/>
-      <button className="button" disabled={busy||delivery&&!address}>{busy?t('Đang đặt…'):t('Đặt hàng')}</button>
+      <button className="button" disabled={busy||!giftReady||delivery&&!address}>{busy?t('Đang đặt…'):t('Đặt hàng')}</button>
       </section>}
      </>}
     </aside>}

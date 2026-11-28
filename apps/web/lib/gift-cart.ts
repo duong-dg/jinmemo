@@ -23,6 +23,7 @@ function parse(raw:string):GiftCart{
  }catch{return {};}
 }
 export function useGiftCart(){return parse(useSyncExternalStore(subscribe,snapshot,()=> '{}'));}
+export function readGiftCart(){return parse(snapshot());}
 export function updateGiftCart(update:(cart:GiftCart)=>GiftCart){
  const next=JSON.stringify(update(parse(snapshot())));
  fallback=next;
