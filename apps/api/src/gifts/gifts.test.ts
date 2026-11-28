@@ -100,7 +100,7 @@ test('gift checkout charges shipping once, prevents repeat stock deductions and 
   assert.equal((await call('/admin/gifts/orders/'+eventOrder.requestId,{status:'CANCELLED'},cookie)).status,201);
   const latest=(await(await call('/admin/gifts',undefined,cookie)).json()).config;
   assert.equal((await call('/admin/gifts',{...latest,promotions:[{...promotion,productIds:['memories'],minTickets:2}]},cookie)).status,201);
-  await pool.query('UPDATE jinmemo_orders SET snapshot=$1 WHERE id=$2',[JSON.stringify({productId:'memories',lines:[{quantity:2}]}),orderId]);
+  await pool.query('UPDATE jinmemo_orders SET snapshot=$1 WHERE id=$2',[JSON.stringify({productId:'memories',lines:[{customerType:'ADULT',quantity:2}]}),orderId]);
   const giftClient=await pool.connect();
   try{
    await giftClient.query('BEGIN');await reserveTicketGift(giftClient,{id:cartId,code:ticketCode,channel:'WEB',contact:{name:'Guest',phone:'0901234567'},items:[{productId:'memories',quantities:{ADULT:2}}]});await giftClient.query('COMMIT');
@@ -114,5 +114,16 @@ test('gift checkout charges shipping once, prevents repeat stock deductions and 
   const finalConfig=(await(await call('/admin/gifts',undefined,cookie)).json()).config;
   assert.equal((await call('/admin/gifts',{...finalConfig,items:finalConfig.items.map((item:any)=>({...item,stock:0}))},cookie)).status,201);
   assert.equal((await(await call('/gifts')).json()).data.promotions.length,0,'out-of-stock gift campaigns are hidden');
+  const adultConfig=(await(await call('/admin/gifts',undefined,cookie)).json()).config;
+  assert.equal((await call('/admin/gifts',{...adultConfig,items:adultConfig.items.map((item:any)=>({...item,unlimitedStock:true})),promotions:adultConfig.promotions.map((promo:any)=>({...promo,minTickets:10}))},cookie)).status,201);
+  const adultClient=await pool.connect(),mixedId=randomUUID(),adultId=randomUUID();
+  try{
+   const baseCart={code:'JC123456ABCD',channel:'WEB',contact:{name:'Adult rule',phone:'0901234567'}};
+   await adultClient.query('BEGIN');await reserveTicketGift(adultClient,{...baseCart,id:mixedId,items:[{productId:'memories',quantities:{ADULT:1,CHILD:9,SENIOR:10}}]});await adultClient.query('COMMIT');
+   assert.equal((await pool.query('SELECT id FROM jinmemo_gift_orders WHERE id=$1',[mixedId])).rowCount,0,'one adult plus children/seniors cannot qualify');
+   await adultClient.query('BEGIN');await reserveTicketGift(adultClient,{...baseCart,id:adultId,items:[{productId:'memories',quantities:{ADULT:10}}]});await adultClient.query('COMMIT');
+   const adultGift=(await pool.query('SELECT data FROM jinmemo_gift_orders WHERE id=$1',[adultId])).rows[0].data;
+   assert.equal(adultGift.lines[0].price,0);assert.equal(adultGift.lines[0].originalPrice,350000);assert.equal(adultGift.lines[0].imageId,imageA);
+  }finally{adultClient.release();}
  }finally{await app.close();}
 });
