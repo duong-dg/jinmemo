@@ -1,14 +1,16 @@
 import{ForbiddenException,HttpException,Injectable,UnauthorizedException}from'@nestjs/common';
+import{RequestLimit}from'../http/request-limit';
 import{createHash,randomBytes,scrypt as scryptCallback,timingSafeEqual}from'node:crypto';import{promisify}from'node:util';
 import type{Request,Response}from'express';import{DatabaseService}from'../database/database.module';import{PartnerAccount}from'./partners.schema';
 const scrypt=promisify(scryptCallback);const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
 @Injectable()export class PartnerAuthService{
   private attempts=new Map<string,{count:number;until:number}>();
+  private peerLimit=new RequestLimit();
   constructor(private readonly db:DatabaseService){}
   checkMutation(req:Request){if(req.headers['x-jinmemo-partner']!=='1')throw new ForbiddenException('Thiếu xác minh yêu cầu.');const origin=new URL(process.env.PUBLIC_BASE_URL||'http://localhost:3000').origin;if(req.headers.origin&&req.headers.origin!==origin)throw new ForbiddenException('Nguồn yêu cầu không hợp lệ.');}
   private cookie(res:Response,token:string,maxAge:number){res.cookie('jinmemo_partner',token,{httpOnly:true,sameSite:'strict',secure:(process.env.PUBLIC_BASE_URL||'').startsWith('https://'),path:'/api/v1/partner',maxAge});res.setHeader('Cache-Control','no-store');}
   private token(req:Request){return req.headers.cookie?.split(';').map(s=>s.trim()).find(s=>s.startsWith('jinmemo_partner='))?.slice('jinmemo_partner='.length);}
-  async login(email:string,password:string,req:Request,res:Response){this.checkMutation(req);const now=Date.now();for(const[key,value]of this.attempts)if(value.until<now)this.attempts.delete(key);const attempt=this.attempts.get(email)||{count:0,until:now+15*60_000};if(attempt.count>=5||this.attempts.size>10000)throw new HttpException('Thử lại sau 15 phút.',429);attempt.count++;this.attempts.set(email,attempt);
+  async login(email:string,password:string,req:Request,res:Response){this.checkMutation(req);this.peerLimit.check(req,res,'partner-login',100,15*60_000);const now=Date.now();for(const[key,value]of this.attempts)if(value.until<now)this.attempts.delete(key);const attempt=this.attempts.get(email)||{count:0,until:now+15*60_000};if(attempt.count>=5||this.attempts.size>10000)throw new HttpException('Thử lại sau 15 phút.',429);attempt.count++;this.attempts.set(email,attempt);
     const result=await this.db.pool.query('SELECT * FROM jinmemo_partners WHERE email=$1',[email]);const account=result.rows[0];const[salt,encoded]=(account?.password_hash||'unused:'+'0'.repeat(128)).split(':');const actual=await scrypt(password,salt,64)as Buffer;
     if(!account||!timingSafeEqual(actual,Buffer.from(encoded,'hex'))||account.data.status==='DISABLED')throw new UnauthorizedException('Email hoặc mật khẩu không đúng, hoặc tài khoản đã khóa.');
     this.attempts.delete(email);const token=randomBytes(32).toString('hex');await this.db.pool.query('DELETE FROM jinmemo_partner_sessions WHERE expires_at<$1',[new Date()]);await this.db.pool.query('INSERT INTO jinmemo_partner_sessions(token_hash,partner_id,expires_at)VALUES($1,$2,$3)',[digest(token),account.id,new Date(now+8*3600_000)]);this.cookie(res,token,8*3600_000);return{name:account.data.name,email:account.email};

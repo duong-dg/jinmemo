@@ -29,19 +29,20 @@ test('one mixed payment covers every combination, preserves component totals, au
   assert.equal((await call('/admin/gifts',{version:0,enabled:true,shippingFee:50000,items:[{id:giftId,name:'Quà',nameEn:'Gift',description:'Thủ công',descriptionEn:'Handmade',price:150000,stock:100,active:true}]},true)).status,201);
   const english=await(await call('/gifts?lang=en')).json();assert.equal(english.data.items[0].name,'Gift');assert.equal(english.data.items[0].description,'Handmade');
   const service=module.get(BundlePayments);
-  const make=async(mask:number)=>{
+  const make=async(mask:number,delivery=true)=>{
    const contact={name:'Mixed guest',phone:'0901234567',email:'mixed@example.test',note:''};
    const input:any={requestId:randomUUID(),accessKey:randomBytes(32).toString('hex'),expectedTotal:0,method:'SEPAY'};
    let rideId='',orderId='',giftOrderId='';
    if(mask&1){const key=randomBytes(32).toString('hex'),r=await call('/carts',{requestId:randomUUID(),accessKey:key,accepted:true,contact,items:[{productId:product.id,variantId:'eco',date:'2099-06-01',quantities:{ADULT:1},expectedTotal:300000}]});assert.equal(r.status,201,await r.clone().text());const ticket=await r.json();input.tickets={code:ticket.code,accessKey:key};input.expectedTotal+=300000;orderId=(await pool.query('SELECT order_id FROM jinmemo_cart_orders m JOIN jinmemo_carts c ON c.id=m.cart_id WHERE c.code=$1',[ticket.code])).rows[0].order_id;}
    if(mask&2){rideId=randomUUID();const requestKey=randomUUID(),code='JM-X'+randomBytes(6).toString('hex').toUpperCase();await pool.query('INSERT INTO jinmemo_ride_bookings(id,code,request_key,visit_date,status,data)VALUES($1,$2,$3,$4,$5,$6)',[rideId,code,requestKey,'2099-06-01','PENDING',JSON.stringify({contact,total:200000,paymentStatus:'UNPAID'})]);input.ride={code,requestKey};input.expectedTotal+=200000;}
-   if(mask&4){giftOrderId=randomUUID();const r=await call('/gifts',{requestId:giftOrderId,fulfillment:'DELIVERY',expectedTotal:200000,name:contact.name,phone:contact.phone,address:'123 Hoi An, Da Nang, Viet Nam',lines:[{id:giftId,quantity:1}]});assert.equal(r.status,201,await r.clone().text());input.gifts={code:(await r.json()).code,requestId:giftOrderId};input.expectedTotal+=200000;}
+   if(mask&4){giftOrderId=randomUUID();const r=await call('/gifts',{requestId:giftOrderId,fulfillment:delivery?'DELIVERY':'PICKUP',expectedTotal:delivery?200000:150000,name:contact.name,phone:contact.phone,address:'123 Hoi An, Da Nang, Viet Nam',lines:[{id:giftId,quantity:1}]});assert.equal(r.status,201,await r.clone().text());input.gifts={code:(await r.json()).code,requestId:giftOrderId};input.expectedTotal+=delivery?200000:150000;}
    return {input,rideId,orderId,giftOrderId};
   };
   const hook=(intent:any,id:number,amount=intent.amount)=>call('/payments/sepay/webhook',{id,gateway:'MBBank',accountNumber:'0123456789',content:intent.id,transferType:'in',transferAmount:amount},false,{Authorization:'Apikey '+secret});
   for(let mask=1;mask<=7;mask++){
    const fixture=await make(mask),{input,rideId,orderId,giftOrderId}=fixture;
-   const bundle=await service.create(input);assert.equal(bundle.total,input.expectedTotal);
+   if(input.gifts)await assert.rejects(service.create({...input,method:'PAY_LATER'}),/cần thanh toán trước/,'delivery never permits manual payment');
+    const bundle=await service.create(input);assert.equal(bundle.total,input.expectedTotal);
    assert.deepEqual(await service.create(input),bundle,'same request is idempotent');
    assert.equal((await call('/payments/bundles/lookup',{code:bundle.code,accessKey:'0'.repeat(64)})).status,404);
    if(input.tickets){const ticketLookup=await(await call('/carts/lookup',input.tickets)).json();assert.equal(ticketLookup.onlinePaymentEligible,false);assert.equal(ticketLookup.combinedPayment.code,bundle.code);assert.equal(ticketLookup.combinedPayment.accessKey,input.accessKey);}
@@ -65,7 +66,7 @@ test('one mixed payment covers every combination, preserves component totals, au
   await pool.query("UPDATE jinmemo_gift_orders SET status='CANCELLED' WHERE id=$1",[review.giftOrderId]);
   await hook(intent,99901);assert.equal((await service.lookup({code:reviewBundle.code,accessKey:review.input.accessKey})).paymentStatus,'UNPAID');
   assert.equal((await pool.query('SELECT status FROM jinmemo_gateway_events WHERE id=$1',['SEPAY:LIVE:99901'])).rows[0].status,'REVIEW');
-  const manual=await make(6);manual.input.method='PAY_LATER';const manualBundle=await service.create(manual.input);
+  const manual=await make(6,false);manual.input.method='PAY_LATER';const manualBundle=await service.create(manual.input);
   assert.equal((await call('/admin/payments/bundles/collect',{code:manualBundle.code,expectedTotal:manualBundle.total,verified:true})).status,401);
   assert.equal((await call('/admin/payments/bundles/collect',{code:manualBundle.code,expectedTotal:manualBundle.total-1,verified:true},true)).status,409);
   const receipt={code:manualBundle.code,expectedTotal:manualBundle.total,verified:true};assert.equal((await call('/admin/payments/bundles/collect',receipt,true)).status,201);assert.equal((await call('/admin/payments/bundles/collect',receipt,true)).status,201);

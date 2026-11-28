@@ -3,7 +3,7 @@ import{processTicketBatch,codeForSupplierQr}from'./ticket-processing';
 import{TicketFileRetention,ticketFileExpiresAt}from'./ticket-file-retention';
 import{supplierQrImage,supplierTicketDetails}from'./supplier-qr';
 import{brandedTicketPdf}from'./branded-ticket';import{PosModule}from'../pos/pos.module';import{PosAuthService}from'../pos/pos-auth.service';import type{PosActor}from'../pos/pos.schema';
-import { BadRequestException, Body, ConflictException, Controller, Get, HttpException, HttpCode, Injectable, Module, NotFoundException, Param, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { CanActivate, ExecutionContext, BadRequestException, Body, ConflictException, Controller, Get, HttpException, HttpCode, Injectable, Module, NotFoundException, Param, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
 import { createHash, randomUUID } from 'node:crypto';
@@ -224,6 +224,7 @@ export class TicketFilesService {
     if(input.preview)return{preview:data.toString('base64')};
     return this.upload(orderId,{ticketId:input.ticketId,version:input.version},{buffer:data,size:data.length,originalname:'JinMemo-'+ticket.id+'.pdf'},actor,true,posActor);
   }
+  async authorizePosFile(orderId:string,actor:PosActor,write=false){await this.posOrder(orderId,actor,write);}
   private async posOrder(orderId:string,actor:PosActor,write=false){const pos=(await this.db.pool.query('SELECT counter_id FROM jinmemo_pos_orders WHERE order_id=$1',[orderId])).rows[0];if(!(write?actor.permissions.includes('DELIVER'):actor.permissions.some(p=>p==='PRINT'||p==='DELIVER'))||!pos||actor.role!=='ADMIN'&&!actor.counterIds.includes(pos.counter_id))throw new NotFoundException('Không tìm thấy vé được phép in.');const order=await this.orders.get(orderId);if(order.bookingStatus!=='CONFIRMED'||!['PAID','CREDIT'].includes(order.paymentStatus)||(await this.db.pool.query('SELECT order_id FROM jinmemo_order_archives WHERE order_id=$1',[orderId])).rowCount)throw new NotFoundException('Vé không còn khả dụng.');}
   private async posWriteScope(client:Pick<PoolClient,'query'>,orderId:string,actor:PosActor){const pos=(await client.query('SELECT counter_id FROM jinmemo_pos_orders WHERE order_id=$1',[orderId])).rows[0];if(!pos)throw new NotFoundException();if(actor.role==='ADMIN')return;const user=(await client.query('SELECT data FROM jinmemo_pos_users WHERE id=$1 FOR SHARE',[actor.id])).rows[0]?.data;if(!user||user.status!=='ACTIVE'||!user.permissions.includes('DELIVER')||!user.counterIds.includes(pos.counter_id))throw new NotFoundException('Quyền giao vé hoặc quầy đã thay đổi.');}
   async posUpload(orderId:string,body:unknown,file:Upload,actor:PosActor){await this.posOrder(orderId,actor,true);return this.upload(orderId,body,file,actor.role==='STAFF'?'pos-user:'+actor.id:actor.id,false,actor);}
@@ -293,7 +294,18 @@ class SharedTicketFilesController {
   @Post() @HttpCode(200) list(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) { this.check(req); privateHeaders(res); return this.files.sharedList(body); }
   @Post(':id/download') @HttpCode(200) async download(@Param('id') id: string, @Body() body: unknown, @Req() req: Request, @Res() res: Response) { this.check(req); send(res, await this.files.sharedDownload(id, body)); }
 }
-@Controller('pos/orders/:orderId/files')class PosTicketFilesController{
+@Injectable()
+class PosTicketFilesGuard implements CanActivate{
+ constructor(private readonly auth:PosAuthService,private readonly files:TicketFilesService){}
+ async canActivate(context:ExecutionContext){
+  const req=context.switchToHttp().getRequest<Request>(),write=!['GET','HEAD'].includes(req.method);
+  if(write)this.auth.checkMutation(req);
+  const actor=await this.auth.require(req);
+  await this.files.authorizePosFile(String(req.params.orderId),actor,write);
+  return true;
+ }
+}
+@Controller('pos/orders/:orderId/files')@UseGuards(PosTicketFilesGuard)class PosTicketFilesController{
  constructor(private readonly files:TicketFilesService,private readonly auth:PosAuthService){}
  @Get()async list(@Param('orderId')id:string,@Req()req:Request,@Res({passthrough:true})res:Response){privateHeaders(res);return this.files.posList(id,await this.auth.require(req));}
  @Post()@UseInterceptors(FileInterceptor('file',{limits:{fileSize:10*1024*1024,files:1,fields:3}}))async upload(@Param('orderId')id:string,@Body()body:unknown,@UploadedFile()file:Upload,@Req()req:Request){this.auth.checkMutation(req);return this.files.posUpload(id,body,file,await this.auth.require(req));}
@@ -302,5 +314,5 @@ class SharedTicketFilesController {
  @Post(':id/revoke')async revoke(@Param('orderId')orderId:string,@Param('id')id:string,@Body()body:unknown,@Req()req:Request){this.auth.checkMutation(req);return this.files.posRevoke(orderId,id,body,await this.auth.require(req));}
  @Get(':id/download')async download(@Param('orderId')orderId:string,@Param('id')id:string,@Req()req:Request,@Res()res:Response){send(res,await this.files.posDownload(orderId,id,await this.auth.require(req)));}
 }
-@Module({ imports: [AuthModule, OrdersModule, MailModule, PartnersModule,PosModule], controllers: [AdminTicketFilesController, CustomerTicketFilesController, PartnerTicketFilesController, SharedTicketFilesController,PosTicketFilesController], providers: [TicketFilesService,TicketFileRetention] })
+@Module({ imports: [AuthModule, OrdersModule, MailModule, PartnersModule,PosModule], controllers: [AdminTicketFilesController, CustomerTicketFilesController, PartnerTicketFilesController, SharedTicketFilesController,PosTicketFilesController], providers: [TicketFilesService,TicketFileRetention,PosTicketFilesGuard] })
 export class TicketFilesModule {}

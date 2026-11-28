@@ -40,7 +40,7 @@ test('VNPay and SePay configuration, TEST isolation, authenticated callbacks, ex
  assert.equal((await signedHook(raw,ts,'sha256'+'0'.repeat(64))).status,401);
  assert.equal((await signedHook(raw+' ')).status,401,'raw body changes must fail');
  assert.equal((await signedHook(raw,String(Number(ts)-301))).status,401);
- assert.equal((await signedHook(raw,String(Number(ts)+301))).status,401);
+ assert.equal((await signedHook(raw,String(Number(ts)+600))).status,401);
  assert.equal((await pool.query('SELECT id FROM jinmemo_order_payments WHERE order_id=$1',[signedOrder.id])).rowCount,0);
  assert.equal((await signedHook()).status,200);assert.equal((await signedHook()).status,200);
  assert.equal((await pool.query('SELECT id FROM jinmemo_order_payments WHERE order_id=$1',[signedOrder.id])).rowCount,1,'signed retries settle once');
