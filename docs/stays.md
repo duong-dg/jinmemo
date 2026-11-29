@@ -18,6 +18,18 @@ Tiếp nhận, xác nhận phòng và thanh toán là ba việc riêng. Chỉ nh
 
 Email đi qua hàng đợi SMTP; thất bại thử lại tối đa 5 lần. Chi tiết đơn có lịch sử và gửi lại. Link khách chứa khóa riêng, không chia sẻ công khai. Tắt phân hệ không chặn tra cứu hoặc xử lý khoản tiền đã phát sinh.
 
+## Theo dõi nhận / trả phòng
+
+Đầu trang **Booking phòng → Đơn đặt phòng** có ngày theo dõi, nút Hôm nay/Ngày mai và bộ lọc cơ sở (kể cả cơ sở lưu trữ còn lịch sử đơn). Các ô số đếm là **số đơn**, tính trên toàn bộ dữ liệu của cơ sở đã chọn, độc lập với tìm kiếm, trạng thái và trang danh sách bên dưới. Bấm một ô sẽ chọn nhóm công việc và xóa bộ lọc tìm kiếm/trạng thái cũ.
+
+- **Tất cả đơn:** toàn bộ lịch sử, gồm hủy/hết hạn; sắp theo ngày đặt mới nhất.
+- **Chờ nhận phòng:** đơn PENDING hoặc CONFIRMED có ngày nhận đến ngày theo dõi, gồm quá hẹn; đơn quá hẹn lên trước.
+- **Đang ở:** đơn đang CHECKED_IN theo trạng thái hiện tại, không suy ngược lịch sử theo ngày theo dõi.
+- **Cần trả phòng:** đơn CHECKED_IN có ngày trả đến ngày theo dõi, gồm quá ngày trả.
+- **Chờ xác nhận:** tất cả đơn PENDING hiện tại, gồm các ngày nhận sắp tới. Giữ chỗ online đã hết hạn được loại trước khi đếm.
+
+Dòng quá ngày nhận/trả có nhãn riêng. Tìm được mã đơn, tên, điện thoại hoặc email, kể cả ký tự `%`/`_` theo nghĩa chữ thường. Khi đổi bộ lọc không dùng lại kết quả cũ dưới nhãn mới. Danh sách tự cập nhật 30 giây khi trang đang hiển thị và chưa mở chi tiết xử lý. Đây là bảng theo dõi; không tự đổi trạng thái, ghi thu, hủy hay trả tồn. Mở **Xử lý** để thực hiện nghiệp vụ hiện có.
+
 ## Giá vốn và lãi gộp dự kiến
 
 Tại **Cơ sở & loại phòng → Loại phòng & giá**, nhập giá vốn cho một phòng/một đêm khi đã có giá từ đối tác. Để trống nghĩa là chưa có giá vốn; chỉ nhập 0 khi thực sự không có chi phí mua phòng. Trong **Lịch giá & tồn**, chọn nhiều phòng và nhập giá vốn riêng theo khoảng ngày/thứ. Các quy tắc ưu tiên giống giá bán; chọn “Chưa có giá vốn” để đánh dấu một giai đoạn chưa được đối tác báo giá.

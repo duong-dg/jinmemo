@@ -1,0 +1,9 @@
+'use client';
+import {DatePicker} from '../../components/date-picker';
+import {stayDay,stayNextDay} from '../../../lib/stays';
+
+export const workModes=[['ALL','Tất cả đơn'],['ARRIVALS','Chờ nhận phòng'],['IN_HOUSE','Đang ở'],['DEPARTURES','Cần trả phòng'],['UNCONFIRMED','Chờ xác nhận']] as const;
+export type WorkMode=typeof workModes[number][0];
+export function StayWorklist({day,mode,hotelId,hotels,counts,busy,onDay,onMode,onHotel}:{day:string;mode:WorkMode;hotelId:string;hotels:{id:string;name:string}[];counts?:Record<WorkMode,number>;busy:boolean;onDay:(value:string)=>void;onMode:(value:WorkMode)=>void;onHotel:(value:string)=>void}){
+ return <section className="stay-worklist" aria-label="Công việc đặt phòng"><div className="stay-admin-toolbar"><DatePicker label="Ngày theo dõi" value={day} disabled={busy} onChange={onDay}/><div className="stay-worklist-shortcuts"><button type="button" className="outline-button" disabled={busy} onClick={()=>onDay(stayDay())}>Hôm nay</button><button type="button" className="outline-button" disabled={busy} onClick={()=>onDay(stayNextDay(stayDay()))}>Ngày mai</button></div><label>Cơ sở lưu trú<select disabled={busy} value={hotelId} onChange={e=>onHotel(e.target.value)}><option value="">Tất cả cơ sở</option>{hotels.map(h=><option key={h.id} value={h.id}>{h.name}</option>)}</select></label></div><div className="stay-worklist-tabs" role="group" aria-label="Loại công việc">{workModes.map(([id,label])=><button key={id} type="button" aria-pressed={mode===id} disabled={busy} onClick={()=>onMode(id)}><span>{label}</span><strong>{counts?.[id]??'…'} <small>đơn</small></strong></button>)}</div><p className="admin-hint">Chờ nhận và cần trả phòng tính đến ngày đã chọn, gồm đơn quá hẹn. Đang ở / chờ xác nhận theo trạng thái hiện tại. Số đếm theo cơ sở, độc lập với tìm kiếm, trạng thái và phân trang bên dưới.</p></section>;
+}
