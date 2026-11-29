@@ -26,6 +26,18 @@ Mỗi đơn mới lưu giá vốn từng đêm ngay lúc tạo. Đổi giá vố
 
 Tại **Đơn đặt phòng → Giá vốn & lãi gộp phòng**, chọn khoảng ngày tạo đơn (giờ Việt Nam, tối đa 366 ngày). Báo cáo tính trên tất cả đơn trong kỳ, độc lập với bộ lọc và phân trang danh sách. Lãi gộp dự kiến = giá trị đơn sau ưu đãi − giá vốn đã chốt. Loại đơn hủy/hết hạn và đơn chưa đủ giá vốn khỏi phép tính lãi; báo riêng số đơn thiếu giá vốn. Đây không phải lợi nhuận đã thu: chưa trừ hoàn tiền, phí cổng thanh toán và chi phí vận hành. Mở chi tiết đơn để xem giá vốn từng đêm. Giá vốn và báo cáo chỉ dành cho admin, không xuất hiện trong báo giá, tra cứu hay email của khách.
 
+## Nhắc lịch nhận phòng qua email
+
+Mở **Booking phòng → Đơn đặt phòng → Email nhắc lịch nhận phòng**. Mặc định tắt; chọn nhắc trước 1–7 ngày, giờ gửi 06:00–20:00 theo Việt Nam và bấm Lưu nhắc lịch. Cần bật và kiểm tra SMTP. Thiết lập này độc lập với việc tắt nhận đơn mới của phân hệ.
+
+API kiểm tra khoảng mỗi phút khi SMTP đang bật. Sau giờ đã chọn, xếp email cho các đơn **đã xác nhận phòng** có ngày nhận đủ điều kiện trong ngày đó. Mỗi đơn/ngày nhận có một mục nhắc; không tạo thêm khi quét lại hoặc khởi động lại. Không gửi bù cho ngày nhắc đã qua. Khách đặt hoặc được xác nhận sau ngày nhắc sẽ không tự nhận nhắc muộn.
+
+Trước mỗi lần gửi/thử lại, kiểm tra trạng thái và ngày nhận hiện tại. Đơn hủy, hết hạn, đã nhận/hoàn tất hoặc đã đến ngày nhận được đánh dấu Bỏ qua. Nếu tắt nhắc khi email đang chờ, giữ chờ để kiểm tra lại sau 5 phút; chỉ gửi khi bật lại và vẫn còn trước ngày nhận. Đổi lịch sang giờ/ngày muộn hơn sẽ dời lần thử tiếp theo, không tiêu hao số lần thử SMTP. SMTP lỗi thử lại tối đa 5 lần; nếu đến ngày nhận trước lúc thành công thì bỏ qua.
+
+Email dùng Việt/Anh theo ngôn ngữ đơn, có địa chỉ, giờ nhận/trả, thông tin phòng và link tra cứu riêng; không kèm giá vốn hay ghi chú nội bộ. Email nhắc gửi cho người đặt, không gửi bản sao đến danh sách thông báo booking. Xem tại **Xử lý đơn → Lịch sử email**, sự kiện Nhắc nhận phòng. Nút Gửi lại email cho khách hiện gửi thông tin trạng thái hiện tại, không tạo thêm email nhắc tự động.
+
+Chống trùng bằng khóa hàng đợi; trường hợp máy chủ dừng sau khi SMTP đã nhận nhưng trước khi lưu kết quả vẫn có thể được thử gửi lại. Không cam kết giao email chính xác một lần từ đầu đến cuối.
+
 ## Phạm vi
 
 Tồn nhập thủ công, không đồng bộ Booking.com/Airbnb. Booking dùng checkout riêng; giỏ vé/xe/quà hiện tại giữ nguyên. Chưa có POS/CTV bán phòng hay chính sách hủy tự động. Kiểm tra SMTP và một giao dịch thật trên môi trường triển khai trước khi mở bán.
