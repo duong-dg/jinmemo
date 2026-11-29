@@ -14,6 +14,7 @@ import {ManualMethods} from '../payments/manual-methods';
 import {RequestLimit} from '../http/request-limit';
 import {stayProperty,staySelection,stayDate,stayToday,stayNights,stayNight,calculateStay,type StayProperty,type StaySelection} from './stay-pricing';
 
+import {stayConfirmationSheet} from './stay-confirmation-sheet';
 import {stayConfirmationFields,visibleStayConfirmation} from './stay-confirmation';
 import {staysCsv} from './stays-csv';
 import {stayBookingFilters,stayBookingWhere,stayBookingOrder,stayWorkModes,stayWorkCondition,stayBookingStates} from './stay-worklist';
@@ -98,6 +99,12 @@ export class StaysService{
   }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
  }
  async lookup(body:unknown){const input=parse(lookup,body);await this.expire();const row=(await this.db.pool.query('SELECT * FROM jinmemo_stay_bookings WHERE code=$1',[input.code])).rows[0];if(!row||!(input.accessKey?hash(input.accessKey)===row.access_hash:input.email?.trim().toLowerCase()===row.data.contact.email.toLowerCase()))throw new NotFoundException('Không tìm thấy đơn phòng.');const {voucherId,operatorNote,costSnapshot,hotelConfirmation,guestInstructions,guestInstructionsEn,hotelConfirmedAt,...safe}=row.data,data={...safe,confirmation:visibleStayConfirmation(row.status,row.data)};return {code:row.code,bookingStatus:row.status,paymentStatus:row.data.paymentStatus,expiresAt:row.expires_at,total:row.data.total,data,version:row.version};}
+ async printConfirmation(body:unknown){
+  const input=parse(lookup,body);await this.expire();const row=(await this.db.pool.query('SELECT code,status,version,data,access_hash FROM jinmemo_stay_bookings WHERE code=$1',[input.code])).rows[0];
+  if(!row||!(input.accessKey?hash(input.accessKey)===row.access_hash:input.email?.trim().toLowerCase()===row.data.contact.email.toLowerCase()))throw new NotFoundException('Không tìm thấy đơn phòng.');
+  return stayConfirmationSheet(row);
+ }
+ async adminConfirmation(id:string){parse(z.uuid(),id);await this.expire();const row=(await this.db.pool.query('SELECT code,status,version,data FROM jinmemo_stay_bookings WHERE id=$1',[id])).rows[0];if(!row)throw new NotFoundException('Không tìm thấy đơn phòng.');return stayConfirmationSheet(row);}
  async finance(raw:unknown){
   const today=stayToday(),input=parse(z.object({from:stayDate.default(today.slice(0,7)+'-01'),to:stayDate.default(today)}).strict(),raw),days=(Date.parse(input.to+'T00:00:00Z')-Date.parse(input.from+'T00:00:00Z'))/86400000;
   if(days<0||days>365)throw new BadRequestException('Chọn khoảng ngày đặt hợp lệ, tối đa 366 ngày.');
@@ -165,6 +172,7 @@ export class StaysService{
  @Get(':slug')async detail(@Param('slug')slug:string,@Query('lang')lang?:string){return {data:await this.stays.detail(slug,lang)};}
  @Post('search')search(@Body()body:unknown,@Req()req:Request,@Res({passthrough:true})res:Response){this.limit.check(req,res,'stay-search',120);res.setHeader('Cache-Control','no-store');return this.stays.search(body);}
  @Post('quote')quote(@Body()body:unknown,@Req()req:Request,@Res({passthrough:true})res:Response){this.limit.check(req,res,'stay-quote',120);res.setHeader('Cache-Control','no-store');return this.stays.quote(body);}
+ @Post('confirmation')confirmation(@Body()body:unknown,@Req()req:Request,@Res({passthrough:true})res:Response){this.limit.check(req,res,'stay-confirmation',60);res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Robots-Tag','noindex, nofollow');return this.stays.printConfirmation(body);}
  @Post('lookup')lookup(@Body()body:unknown,@Req()req:Request,@Res({passthrough:true})res:Response){this.limit.check(req,res,'stay-lookup',120);res.setHeader('Cache-Control','private, no-store');return this.stays.lookup(body);}
  @Post()create(@Body()body:unknown,@Req()req:Request,@Res({passthrough:true})res:Response){this.limit.check(req,res,'stay-create',20);if(req.headers['x-jinmemo-stay']!=='1'||req.headers.origin!==new URL(process.env.PUBLIC_BASE_URL||'http://localhost:3000').origin)throw new ForbiddenException('Nguồn yêu cầu không hợp lệ.');res.setHeader('Cache-Control','private, no-store');return this.stays.create(body);}
 }
@@ -176,6 +184,7 @@ export class StaysService{
  @Get(':id/calendar')calendar(@Param('id')id:string,@Query()query:unknown,@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');return this.stays.calendar(id,query);}
  @Get('finance')finance(@Query()query:unknown,@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');return this.stays.finance(query);}
  @Get('bookings')bookings(@Query()query:unknown,@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');return this.stays.bookings(query);}
+ @Get('bookings/:id/confirmation')confirmation(@Param('id')id:string,@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Robots-Tag','noindex, nofollow');return this.stays.adminConfirmation(id);}
  @Post('bookings/export')exportBookings(@Body()body:unknown,@Req()req:Request&{admin:{id:string}},@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');return this.stays.exportBookings(body,req.admin.id);}
  @Post('bookings/:id')act(@Param('id')id:string,@Body()body:unknown,@Req()req:Request&{admin:{id:string}}){return this.stays.act(id,body,req.admin.id);}
  @Post('bookings/:id/collect')collect(@Param('id')id:string,@Body()body:unknown,@Req()req:Request&{admin:{id:string}}){return this.stays.collect(id,body,req.admin.id);}

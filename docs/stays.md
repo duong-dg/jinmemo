@@ -28,6 +28,16 @@ Sửa riêng ghi chú nội bộ không gửi email khách. Lưu hoàn toàn gi�
 
 Không tự sao chép mã cũ từ ghi chú nội bộ sang ô khách nhìn thấy. Nếu trước đây nhập mã trong ghi chú, bạn cần kiểm tra và điền lại vào ô riêng. Yêu cầu từ bản giao diện cũ không có các ô mới sẽ giữ dữ liệu mới đã lưu. Mã xác nhận không tự ghi nhận thu tiền, đổi giá hay thay trạng thái thanh toán.
 
+## In phiếu xác nhận / lưu PDF
+
+Trong **Đơn đặt phòng → Xử lý**, bấm **Xem / in xác nhận phòng**. Người đặt cũng có nút này trong trang tra cứu riêng. Chỉ mở phiếu cho đơn đã xác nhận, đang ở hoặc hoàn tất; chưa xác nhận/hủy/hết hạn bị chặn ở cả giao diện và API.
+
+Mở xem trước để chọn Việt/Anh và kiểm tra thông tin. Bấm **In / Lưu PDF**, rồi chọn máy in hoặc Save as PDF trong hộp thoại của trình duyệt. Mẫu A4 có thương hiệu JinMemo, mã đơn/mã xác nhận khách sạn, địa chỉ, ngày/giờ nhận trả, phòng/số khách, khách liên hệ, hướng dẫn, chính sách, giá trị đơn và trạng thái thanh toán. Không kèm giá vốn, ghi chú nội bộ, mã giao dịch ngân hàng, khóa tra cứu hoặc QR cấp quyền tra cứu.
+
+Mỗi lần mở và mỗi lần bấm nút in đều lấy trạng thái/dữ liệu mới từ server. Nếu đơn vừa thay đổi, cập nhật bản xem trước và yêu cầu kiểm tra rồi bấm in lại. Nếu đã hủy hoặc mất quyền tra cứu, đóng bản xem trước và báo lỗi. Giá và thông tin lưu trú lấy từ đơn đã lưu, không áp bảng giá hiện tại. Phiếu chưa thanh toán ghi rõ Chưa thanh toán.
+
+Trong lúc mở hộp thoại in, bỏ query/hash khỏi URL trang và đặt tiêu đề file theo mã đơn để đầu/chân trang in của trình duyệt không chứa khóa truy cập. Sau khi in/hủy in hoặc đóng xem trước, khôi phục đường dẫn cũ khi người dùng còn ở trang đó. Nội dung in tách riêng khỏi trang admin/tra cứu. Đây là mẫu in bằng trình duyệt, chưa có PDF đính kèm email tự động.
+
 ## Theo dõi nhận / trả phòng
 
 Đầu trang **Booking phòng → Đơn đặt phòng** có ngày theo dõi, nút Hôm nay/Ngày mai và bộ lọc cơ sở (kể cả cơ sở lưu trữ còn lịch sử đơn). Các ô số đếm là **số đơn**, tính trên toàn bộ dữ liệu của cơ sở đã chọn, độc lập với tìm kiếm, trạng thái và trang danh sách bên dưới. Bấm một ô sẽ chọn nhóm công việc và xóa bộ lọc tìm kiếm/trạng thái cũ.
