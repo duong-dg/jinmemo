@@ -18,6 +18,16 @@ Tiếp nhận, xác nhận phòng và thanh toán là ba việc riêng. Chỉ nh
 
 Email đi qua hàng đợi SMTP; thất bại thử lại tối đa 5 lần. Chi tiết đơn có lịch sử và gửi lại. Link khách chứa khóa riêng, không chia sẻ công khai. Tắt phân hệ không chặn tra cứu hoặc xử lý khoản tiền đã phát sinh.
 
+## Mã xác nhận khách sạn và hướng dẫn nhận phòng
+
+Mở **Đơn đặt phòng → Xử lý → Xác nhận của khách sạn**. Nhập **Mã xác nhận khách sạn** khi đối tác có mã riêng (tùy chọn), hướng dẫn nhận phòng Việt/Anh, rồi chọn trạng thái Đã xác nhận và lưu. Ghi chú nội bộ có ô riêng; không nhập thông tin muốn gửi khách vào ô này.
+
+Có thể lưu mã/hướng dẫn khi đơn còn chờ để chuẩn bị, nhưng khách chưa thấy các nội dung này. Sau khi xác nhận, mã và hướng dẫn xuất hiện trong tra cứu riêng và email trạng thái/nhắc nhận phòng. Trang tra cứu chọn Việt/Anh theo ngôn ngữ trang; email theo ngôn ngữ đơn, thiếu bản Anh sẽ dùng hướng dẫn Việt. Lưu thời điểm xác nhận đầu tiên; sửa mã/hướng dẫn sau đó không đổi mốc này. Đơn hủy/hết hạn không hiện lại thông tin nhận phòng trong tra cứu/email. Lịch sử admin vẫn giữ mã đã nhập.
+
+Sửa riêng ghi chú nội bộ không gửi email khách. Lưu hoàn toàn giống dữ liệu hiện tại không tăng phiên bản hoặc tạo email. Thay đổi trạng thái hoặc nội dung nhận phòng đã công bố sẽ xếp email cập nhật vào hàng đợi. Gửi lại email vẫn theo trạng thái mới nhất; một thư chờ xác nhận cũ không gửi hướng dẫn nhận phòng sau khi đơn đã hủy.
+
+Không tự sao chép mã cũ từ ghi chú nội bộ sang ô khách nhìn thấy. Nếu trước đây nhập mã trong ghi chú, bạn cần kiểm tra và điền lại vào ô riêng. Yêu cầu từ bản giao diện cũ không có các ô mới sẽ giữ dữ liệu mới đã lưu. Mã xác nhận không tự ghi nhận thu tiền, đổi giá hay thay trạng thái thanh toán.
+
 ## Theo dõi nhận / trả phòng
 
 Đầu trang **Booking phòng → Đơn đặt phòng** có ngày theo dõi, nút Hôm nay/Ngày mai và bộ lọc cơ sở (kể cả cơ sở lưu trữ còn lịch sử đơn). Các ô số đếm là **số đơn**, tính trên toàn bộ dữ liệu của cơ sở đã chọn, độc lập với tìm kiếm, trạng thái và trang danh sách bên dưới. Bấm một ô sẽ chọn nhóm công việc và xóa bộ lọc tìm kiếm/trạng thái cũ.
@@ -34,7 +44,7 @@ Dòng quá ngày nhận/trả có nhãn riêng. Tìm được mã đơn, tên, �
 
 Tại **Đơn đặt phòng**, chọn cơ sở, nhóm công việc/ngày theo dõi, trạng thái và từ khóa rồi bấm **Xuất CSV (Excel)**. Từ khóa chỉ có hiệu lực sau khi bấm Tìm; xuất theo bộ lọc đã áp dụng, không theo chữ đang gõ dở. File gồm toàn bộ các trang, sắp xếp như danh sách. Ý nghĩa ngày theo dõi giữ nguyên: Tất cả đơn/Đang ở/Chờ xác nhận không trở thành bộ lọc ngày tạo đơn.
 
-Mặc định xuất thông tin đặt phòng, khách liên hệ, ghi chú khách, giá trị đơn và trạng thái; không có giá vốn, lãi hay ghi chú nội bộ/mã xác nhận nội bộ. Tích **Kèm giá vốn và lãi gộp dự kiến** để thêm tiền đã ghi thu, giá vốn đã chốt và lãi dự kiến. Giá trị lấy từ đơn đã lưu; không tra bảng giá mới. Thiếu giá vốn để trống số và ghi Chưa đủ giá vốn; giá vốn 0 vẫn xuất 0. Đơn hủy/hết hạn không có lãi dự kiến. Khoản đã ghi thu/lãi chưa trừ hoàn tiền, phí cổng và vận hành.
+Mặc định xuất thông tin đặt phòng, mã xác nhận khách sạn đã công bố (nếu đơn còn xác nhận/đang ở/hoàn tất), khách liên hệ, ghi chú khách, giá trị đơn và trạng thái; không có giá vốn, lãi hay ghi chú nội bộ/mã xác nhận nội bộ. Tích **Kèm giá vốn và lãi gộp dự kiến** để thêm tiền đã ghi thu, giá vốn đã chốt và lãi dự kiến. Giá trị lấy từ đơn đã lưu; không tra bảng giá mới. Thiếu giá vốn để trống số và ghi Chưa đủ giá vốn; giá vốn 0 vẫn xuất 0. Đơn hủy/hết hạn không có lãi dự kiến. Khoản đã ghi thu/lãi chưa trừ hoàn tiền, phí cổng và vận hành.
 
 CSV UTF-8 có dấu BOM để Excel nhận tiếng Việt, giữ số 0 đầu điện thoại, thoát công thức trong nội dung khách nhập và giữ lỗ dưới dạng số âm có thể cộng tổng. Giới hạn 5.000 đơn/lần; vượt giới hạn sẽ báo thu hẹp bộ lọc, không xuất thiếu âm thầm. Mỗi lần tạo file thành công có nhật ký quản trị. File chứa thông tin khách hàng, chỉ lưu/chia sẻ đúng người cần xử lý; không chứa mật khẩu, khóa tra cứu hay khóa cổng thanh toán.
 
