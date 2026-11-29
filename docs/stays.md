@@ -10,6 +10,16 @@ Lịch giá cho phép áp dụng cùng lúc nhiều phòng theo khoảng ngày v
 
 Voucher phòng độc lập với voucher vé: giảm phần trăm hoặc số tiền, giới hạn cơ sở, ngày đặt/ngày nhận, số đêm, số lượt và cộng dồn ưu đãi.
 
+## So sánh giá và phòng trống theo kỳ nghỉ
+
+Trong trang chi tiết cơ sở, từng loại phòng hiện **tổng tiền cho toàn bộ ngày và số phòng đang chọn**, đã tính ưu đãi phòng. Có giá gốc gạch ngang khi được giảm. Chưa tính voucher phòng; nếu đã áp mã, thẻ ghi rõ Chưa áp voucher. Tổng sau voucher và giá từng đêm xem ở khung Lịch nghỉ của bạn.
+
+Đổi ngày, số phòng hoặc số khách sẽ kiểm tra lại mọi loại phòng đang mở bán. Loại không đủ sức chứa, không nhận trẻ em, có đêm khóa bán/hết phòng hoặc chưa có giá cho toàn kỳ sẽ hiện lý do và tắt nút chọn. Giữ nguyên loại khách đang chọn, không tự đổi sang loại khác hoặc tự tăng số phòng. Sửa ngày hoặc số khách trong khung đặt phòng để thử lại.
+
+Dữ liệu tự cập nhật khoảng 60 giây khi trang đang hiển thị; có nút Cập nhật giá & phòng để lấy lại ngay. Sau mỗi lần kiểm tra các thẻ, khung báo giá loại đang chọn cũng được kiểm tra lại, gồm voucher đã áp. Khi đang gửi đơn, chờ kết quả yêu cầu trước hoặc mở form khách, tạm dừng kiểm tra nền. Kết quả của lịch cũ không được hiển thị dưới lịch mới; mất kết nối báo chưa kiểm tra được thay vì dùng giá cơ bản làm tổng kỳ nghỉ.
+
+API lấy loại phòng và số phòng đã giữ bằng một lần đọc danh sách đặt chỗ của cơ sở, kiểm tra đủ tất cả các đêm, không trả giá vốn, ghi chú lịch hay thông tin khách. Tìm kiếm cơ sở dùng cùng quy tắc tình trạng và giá. Xem phòng trống không tạo giữ chỗ mới; chỉ tạo đơn thành công mới giữ tồn. Báo giá và tạo đơn vẫn kiểm tra lại; một loại vừa hết phòng sau lúc xem sẽ bị chặn.
+
 ## Luồng đơn và tiền
 
 Khách chọn phòng/ngày/số khách → báo tổng từng đêm → điền liên hệ và chọn phương thức → tạo đơn JH. Tồn được khóa và kiểm tra toàn bộ kỳ ở khi tạo, yêu cầu lặp không tạo hai đơn. Online chưa trả giữ 30 phút; đơn trả sau giữ đến khi admin xử lý. Đơn xác nhận hoặc đã thu tiền không tự hết hạn. Không nhận đơn thì hủy để trả tồn.

@@ -14,6 +14,7 @@ import {ManualMethods} from '../payments/manual-methods';
 import {RequestLimit} from '../http/request-limit';
 import {stayProperty,staySelection,stayDate,stayToday,stayNights,stayNight,calculateStay,type StayProperty,type StaySelection} from './stay-pricing';
 
+import {stayRoomOffers} from './stay-availability';
 import {stayActivityLabels,stayActivityRow,stayBookingActions} from './stay-activity';
 import {stayConfirmationSheet} from './stay-confirmation-sheet';
 import {stayConfirmationFields,visibleStayConfirmation} from './stay-confirmation';
@@ -48,7 +49,19 @@ export class StaysService{
   const fold=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase(),needle=fold(input.query);
   const properties=(await this.properties()).filter(p=>p.status==='PUBLISHED'&&fold([p.name,p.nameEn,p.destination,p.destinationEn,p.address,p.addressEn].join(' ')).includes(needle)).sort((a,b)=>a.sortOrder-b.sortOrder);
   const reserved=(await this.db.pool.query("SELECT hotel_id,room_id,check_in,check_out,rooms FROM jinmemo_stay_bookings WHERE check_in<$1 AND check_out>$2 AND status NOT IN ('CANCELLED','EXPIRED')",[input.checkOut,input.checkIn])).rows;
-  const items=properties.flatMap(p=>{const offers=p.rooms.filter(r=>r.active).flatMap(room=>{try{const q=calculateStay(p,{...input,hotelId:p.id,roomId:room.id,voucherCode:''});const available=q.nights.every(n=>n.stock-reserved.filter(r=>r.hotel_id===p.id&&r.room_id===room.id&&r.check_in<=n.date&&r.check_out>n.date).reduce((sum,r)=>sum+r.rooms,0)>=input.rooms);return available?[{roomId:room.id,total:q.total}]:[];}catch{return[];}}).sort((a,b)=>a.total-b.total);return offers.length?[{...this.publicProperty(p,input.locale),searchTotal:offers[0].total,searchRoomId:offers[0].roomId}]:[];});return {items};
+  const items=properties.flatMap(p=>{const offers=stayRoomOffers(p,{...input,hotelId:p.id},reserved).filter(offer=>offer.available).sort((a,b)=>a.total!-b.total!);return offers.length?[{...this.publicProperty(p,input.locale),searchTotal:offers[0].total,searchRoomId:offers[0].roomId}]:[];});return {items};
+ }
+ async availability(body:unknown){
+  const input=parse(staySelection.omit({roomId:true,voucherCode:true}).strict(),body);
+  try{stayNights(input.checkIn,input.checkOut);}catch(e){throw new BadRequestException((e as Error).message);}
+  await this.expire();const client=await this.db.pool.connect();
+  try{await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+   if(!(await this.features.read(client)).staysEnabled)throw new NotFoundException('Đặt phòng đang tắt.');
+   const row=(await client.query('SELECT id,data FROM jinmemo_stays WHERE id=$1',[input.hotelId])).rows[0];if(!row||row.data.status!=='PUBLISHED')throw new NotFoundException('Cơ sở chưa mở đặt phòng.');
+   const reservations=(await client.query("SELECT hotel_id,room_id,check_in,check_out,rooms FROM jinmemo_stay_bookings WHERE hotel_id=$1 AND check_in<$2 AND check_out>$3 AND status NOT IN ('CANCELLED','EXPIRED')",[input.hotelId,input.checkOut,input.checkIn])).rows;
+   const offers=stayRoomOffers({...row.data,id:row.id} as StayProperty,input,reservations);
+   await client.query('COMMIT');return {hotelId:input.hotelId,offers};
+  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
  }
  async detail(slug:string,lang='vi'){
   if(!(await this.features.read()).staysEnabled)throw new NotFoundException('Đặt phòng đang tắt.');const all=await this.properties();let p=all.find(p=>(lang==='en'?(p.slugEn||p.slug):p.slug)===slug);
@@ -182,6 +195,7 @@ export class StaysService{
  @Get()async catalog(@Query('lang')lang?:string){return {data:await this.stays.catalog(lang)};}
  @Get(':slug')async detail(@Param('slug')slug:string,@Query('lang')lang?:string){return {data:await this.stays.detail(slug,lang)};}
  @Post('search')search(@Body()body:unknown,@Req()req:Request,@Res({passthrough:true})res:Response){this.limit.check(req,res,'stay-search',120);res.setHeader('Cache-Control','no-store');return this.stays.search(body);}
+ @Post('availability')availability(@Body()body:unknown,@Req()req:Request,@Res({passthrough:true})res:Response){this.limit.check(req,res,'stay-availability',90);res.setHeader('Cache-Control','no-store');return this.stays.availability(body);}
  @Post('quote')quote(@Body()body:unknown,@Req()req:Request,@Res({passthrough:true})res:Response){this.limit.check(req,res,'stay-quote',120);res.setHeader('Cache-Control','no-store');return this.stays.quote(body);}
  @Post('confirmation')confirmation(@Body()body:unknown,@Req()req:Request,@Res({passthrough:true})res:Response){this.limit.check(req,res,'stay-confirmation',60);res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Robots-Tag','noindex, nofollow');return this.stays.printConfirmation(body);}
  @Post('lookup')lookup(@Body()body:unknown,@Req()req:Request,@Res({passthrough:true})res:Response){this.limit.check(req,res,'stay-lookup',120);res.setHeader('Cache-Control','private, no-store');return this.stays.lookup(body);}
