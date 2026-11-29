@@ -30,6 +30,14 @@ Email đi qua hàng đợi SMTP; thất bại thử lại tối đa 5 lần. Chi
 
 Dòng quá ngày nhận/trả có nhãn riêng. Tìm được mã đơn, tên, điện thoại hoặc email, kể cả ký tự `%`/`_` theo nghĩa chữ thường. Khi đổi bộ lọc không dùng lại kết quả cũ dưới nhãn mới. Danh sách tự cập nhật 30 giây khi trang đang hiển thị và chưa mở chi tiết xử lý. Đây là bảng theo dõi; không tự đổi trạng thái, ghi thu, hủy hay trả tồn. Mở **Xử lý** để thực hiện nghiệp vụ hiện có.
 
+## Xuất danh sách để mở bằng Excel
+
+Tại **Đơn đặt phòng**, chọn cơ sở, nhóm công việc/ngày theo dõi, trạng thái và từ khóa rồi bấm **Xuất CSV (Excel)**. Từ khóa chỉ có hiệu lực sau khi bấm Tìm; xuất theo bộ lọc đã áp dụng, không theo chữ đang gõ dở. File gồm toàn bộ các trang, sắp xếp như danh sách. Ý nghĩa ngày theo dõi giữ nguyên: Tất cả đơn/Đang ở/Chờ xác nhận không trở thành bộ lọc ngày tạo đơn.
+
+Mặc định xuất thông tin đặt phòng, khách liên hệ, ghi chú khách, giá trị đơn và trạng thái; không có giá vốn, lãi hay ghi chú nội bộ/mã xác nhận nội bộ. Tích **Kèm giá vốn và lãi gộp dự kiến** để thêm tiền đã ghi thu, giá vốn đã chốt và lãi dự kiến. Giá trị lấy từ đơn đã lưu; không tra bảng giá mới. Thiếu giá vốn để trống số và ghi Chưa đủ giá vốn; giá vốn 0 vẫn xuất 0. Đơn hủy/hết hạn không có lãi dự kiến. Khoản đã ghi thu/lãi chưa trừ hoàn tiền, phí cổng và vận hành.
+
+CSV UTF-8 có dấu BOM để Excel nhận tiếng Việt, giữ số 0 đầu điện thoại, thoát công thức trong nội dung khách nhập và giữ lỗ dưới dạng số âm có thể cộng tổng. Giới hạn 5.000 đơn/lần; vượt giới hạn sẽ báo thu hẹp bộ lọc, không xuất thiếu âm thầm. Mỗi lần tạo file thành công có nhật ký quản trị. File chứa thông tin khách hàng, chỉ lưu/chia sẻ đúng người cần xử lý; không chứa mật khẩu, khóa tra cứu hay khóa cổng thanh toán.
+
 ## Giá vốn và lãi gộp dự kiến
 
 Tại **Cơ sở & loại phòng → Loại phòng & giá**, nhập giá vốn cho một phòng/một đêm khi đã có giá từ đối tác. Để trống nghĩa là chưa có giá vốn; chỉ nhập 0 khi thực sự không có chi phí mua phòng. Trong **Lịch giá & tồn**, chọn nhiều phòng và nhập giá vốn riêng theo khoảng ngày/thứ. Các quy tắc ưu tiên giống giá bán; chọn “Chưa có giá vốn” để đánh dấu một giai đoạn chưa được đối tác báo giá.

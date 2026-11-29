@@ -13,7 +13,7 @@ test('hotel worklist counts all pages, filters literal contact search and keeps 
  const pool=new(memory.adapters.createPg().Pool)(),module=await Test.createTestingModule({imports:[AppModule]}).overrideProvider('DB_POOL').useValue(pool).compile(),app=module.createNestApplication();app.setGlobalPrefix('api/v1');
  try{
   await app.listen(0,'127.0.0.1');const base=await app.getUrl()+'/api/v1';let cookie='';
-  const call=(path:string,body?:unknown,admin=false)=>fetch(base+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',Origin:process.env.PUBLIC_BASE_URL!,'X-JinMemo-Admin':'1',...(admin?{Cookie:cookie}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+  const call=(path:string,body?:unknown,admin=false,origin=process.env.PUBLIC_BASE_URL!)=>fetch(base+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',Origin:origin,'X-JinMemo-Admin':'1',...(admin?{Cookie:cookie}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
   assert.equal((await call('/admin/stays/bookings')).status,401);cookie=(await call('/admin/login',{email:process.env.ADMIN_EMAIL,password:process.env.ADMIN_PASSWORD})).headers.get('set-cookie')!.split(';')[0];
   const stays=module.get(StaysService),hotelA=randomUUID(),hotelB=randomUUID(),roomId=randomUUID();
   for(const id of [hotelA,hotelB])await stays.save({id,version:0,slug:'worklist-'+id,name:'Fixture '+id,destination:'Hoi An',address:'12 Fixture Street',status:'PUBLISHED',rooms:[{id:roomId,name:'Double',price:500000,stock:100,maxGuests:2,maxAdults:2,maxChildren:0,active:true}]},'fixture');
@@ -36,5 +36,23 @@ test('hotel worklist counts all pages, filters literal contact search and keeps 
   assert.deepEqual((await get({hotelId:hotelB})).counts,{ALL:2,ARRIVALS:1,IN_HOUSE:1,DEPARTURES:1,UNCONFIRMED:0});
   for(const bad of [{mode:'INVALID'},{day:'2099-02-30'},{hotelId:'bad-id'},{page:'0'}] as Record<string,string>[])assert.equal((await call('/admin/stays/bookings?'+new URLSearchParams(bad),undefined,true)).status,400);
   assert.equal((await call('/admin/stays/bookings',undefined,true)).status,200,'old clients can omit all new filters');
+  const beforeExport=(await pool.query('SELECT id,status,version,data FROM jinmemo_stay_bookings ORDER BY id')).rows;
+  assert.equal((await call('/admin/stays/bookings/export',{})).status,401);
+  assert.equal((await call('/admin/stays/bookings/export',{},true,'https://evil.example')).status,403);
+  const filters={day:'2099-06-02',hotelId:hotelA,mode:'UNCONFIRMED'},exportResponse=await call('/admin/stays/bookings/export',filters,true);
+  assert.equal(exportResponse.status,201,await exportResponse.clone().text());assert.equal(exportResponse.headers.get('cache-control'),'private, no-store');
+  const exported=await exportResponse.json();assert.equal(exported.count,36);assert.ok(pageTwo.data.every((row:any)=>exported.csv.includes(row.code)),'export includes filtered rows beyond page one');assert.match(exported.filename,/^jinmemo-don-phong-\d{4}-\d{2}-\d{2}\.csv$/);assert.doesNotMatch(exported.csv,/Giá vốn|Lãi gộp|private-secret|access_hash|request_hash/);
+  const withFinance=await(await call('/admin/stays/bookings/export',{...filters,includeFinance:true},true)).json();assert.equal(withFinance.count,36);assert.ok(withFinance.csv.includes('Giá vốn đã chốt'));assert.ok(withFinance.csv.includes('Chưa đủ giá vốn'));
+  assert.equal((await(await call('/admin/stays/bookings/export',{...filters,q:'no-matching-guest'},true)).json()).count,0);
+  for(const bad of [{page:2},{day:'2099-02-30'},{includeFinance:'true'},{mode:'BAD'},{hotelId:'invalid'},{q:'x'.repeat(121)}])assert.equal((await call('/admin/stays/bookings/export',bad,true)).status,400);
+  assert.deepEqual((await pool.query('SELECT id,status,version,data FROM jinmemo_stay_bookings ORDER BY id')).rows,beforeExport,'export does not update old orders or money');
+  assert.equal((await pool.query("SELECT id FROM jinmemo_audit WHERE action='stay.bookings.export'")).rows.length,3);
  }finally{await app.close();}
+});
+
+test('hotel export rejects more than 5000 rows without returning a partial file or recording a successful export',async()=>{
+ let released=false,audited=false,rolledBack=false;
+ const client={query:async(sql:string)=>{if(sql==='ROLLBACK')rolledBack=true;if(sql.startsWith('INSERT INTO jinmemo_audit'))audited=true;return {rows:sql.startsWith('SELECT code,created_at')?Array(5001).fill({}):[]};},release(){released=true;}};
+ const service=new StaysService({pool:{query:async()=>({rows:[]}),connect:async()=>client}} as any,{} as any,{} as any,{} as any,{} as any,{} as any);
+ await assert.rejects(service.exportBookings({},'fixture'),/5.000/);assert.equal(audited,false);assert.equal(rolledBack,true);assert.equal(released,true);
 });

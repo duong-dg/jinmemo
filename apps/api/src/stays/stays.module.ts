@@ -14,7 +14,8 @@ import {ManualMethods} from '../payments/manual-methods';
 import {RequestLimit} from '../http/request-limit';
 import {stayProperty,staySelection,stayDate,stayToday,stayNights,stayNight,calculateStay,type StayProperty,type StaySelection} from './stay-pricing';
 
-import {stayWorkModes,stayWorkCondition} from './stay-worklist';
+import {staysCsv} from './stays-csv';
+import {stayBookingFilters,stayBookingWhere,stayBookingOrder,stayWorkModes,stayWorkCondition,stayBookingStates} from './stay-worklist';
 import {readStayReminders,stayReminderInput} from './stay-reminders';
 import {snapshotStayCost,summarizeStayFinance} from './stay-cost';
 
@@ -22,7 +23,7 @@ const key=z.string().regex(/^[a-f0-9]{64}$/);
 const booking=staySelection.extend({requestId:z.uuid(),accessKey:key,expectedTotal:z.number().int().min(0).max(15000000000),paymentMethod:z.string().min(1).max(80),accepted:z.literal(true),contact:z.object({name:z.string().trim().min(2).max(120),phone:z.string().trim().regex(/^\+?[0-9 ()-]{8,25}$/).refine(value=>{const length=value.replace(/\D/g,'').length;return length>=8&&length<=15;},'Số điện thoại cần 8–15 chữ số'),email:z.email().max(200),note:z.string().trim().max(2000).default('')}).strict()}).strict();
 const lookup=z.object({code:z.string().regex(/^JH[A-F0-9]{10}$/),accessKey:key.optional(),email:z.email().max(200).optional()}).strict().refine(v=>v.accessKey||v.email);
 const voucher=z.object({id:z.uuid(),version:z.number().int().nonnegative(),code:z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9_-]{2,39}$/),name:z.string().trim().min(1).max(150),type:z.enum(['PERCENT','FIXED']),value:z.number().int().positive().max(100000000),maxDiscount:z.number().int().positive().max(15000000000).nullable().default(null),minSubtotal:z.number().int().nonnegative().max(15000000000).default(0),minNights:z.number().int().min(1).max(30).default(1),validFrom:stayDate,validTo:stayDate,checkInFrom:stayDate.optional(),checkInTo:stayDate.optional(),hotelIds:z.array(z.uuid()).max(200).default([]),maxUses:z.number().int().positive().max(1000000).nullable().default(null),stackWithOffers:z.boolean().default(false),enabled:z.boolean()}).strict().refine(v=>v.validFrom<=v.validTo&&(!v.checkInFrom||!v.checkInTo||v.checkInFrom<=v.checkInTo),'Khoảng ngày không hợp lệ.').refine(v=>v.type!=='PERCENT'||v.value<=100,'Giảm tối đa 100%.');
-const states=['PENDING','CONFIRMED','CHECKED_IN','COMPLETED','CANCELLED','EXPIRED'] as const;
+const states=stayBookingStates;
 const transitions:Record<string,string[]>={PENDING:['CONFIRMED','CANCELLED'],CONFIRMED:['CHECKED_IN','CANCELLED'],CHECKED_IN:['COMPLETED'],COMPLETED:[],CANCELLED:[],EXPIRED:[]};
 function parse<T>(schema:z.ZodType<T>,body:unknown):T{const p=schema.safeParse(body);if(!p.success)throw new BadRequestException(p.error.issues.map(i=>i.path.join('.')+': '+i.message).join('\n'));return p.data;}
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
@@ -104,16 +105,11 @@ export class StaysService{
   return {...summarizeStayFinance(rows),from:input.from,to:input.to};
  }
  async bookings(raw:unknown){
-  const input=parse(z.object({q:z.string().trim().max(120).default(''),status:z.enum(states).optional(),page:z.coerce.number().int().min(1).max(100000).default(1),mode:z.enum(stayWorkModes).default('ALL'),day:stayDate.default(stayToday()),hotelId:z.uuid().optional()}).strict(),raw);
-  await this.expire();const params:unknown[]=[],where:string[]=[],parameter=(value:unknown)=>{params.push(value);return '$'+params.length;};
-  if(input.mode!=='ALL'){const day=['ARRIVALS','DEPARTURES'].includes(input.mode)?parameter(input.day):'';where.push('('+stayWorkCondition(input.mode,day)+')');}
-  if(input.hotelId)where.push('hotel_id='+parameter(input.hotelId));
-  if(input.status)where.push('status='+parameter(input.status));
-  if(input.q){const q=parameter(input.q);where.push("(strpos(lower(code),lower("+q+"))>0 OR strpos(lower(data->'contact'->>'name'),lower("+q+"))>0 OR strpos(lower(data->'contact'->>'phone'),lower("+q+"))>0 OR strpos(lower(data->'contact'->>'email'),lower("+q+"))>0)");}
-  const sql=where.length?' WHERE '+where.join(' AND '):'',client=await this.db.pool.connect();
+  const input=parse(stayBookingFilters.extend({page:z.coerce.number().int().min(1).max(100000).default(1)}).strict(),raw);
+  await this.expire();const {sql,params}=stayBookingWhere(input),client=await this.db.pool.connect();
   try{await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
    const total=Number((await client.query('SELECT COUNT(*) AS total FROM jinmemo_stay_bookings'+sql,params)).rows[0].total),page=Math.min(input.page,Math.max(1,Math.ceil(total/30)));
-   const order=input.mode==='ARRIVALS'?'check_in ASC,created_at ASC,id':input.mode==='DEPARTURES'||input.mode==='IN_HOUSE'?'check_out ASC,created_at ASC,id':'created_at DESC,id DESC';
+   const order=stayBookingOrder(input.mode);
    const data=(await client.query('SELECT id,code,hotel_id,room_id,check_in,check_out,rooms,status,data,expires_at,version,created_at FROM jinmemo_stay_bookings'+sql+' ORDER BY '+order+' LIMIT 30 OFFSET $'+(params.length+1),[...params,(page-1)*30])).rows;
    const summaryParams:unknown[]=[input.day],summaryWhere=input.hotelId?' WHERE hotel_id=$2':'';
    if(input.hotelId)summaryParams.push(input.hotelId);
@@ -121,6 +117,16 @@ export class StaysService{
    const counts=Object.fromEntries(stayWorkModes.map(mode=>[mode,Number(summary[mode]||0)]));
    const mails=data.length?(await client.query('SELECT id,booking_id,event,status,last_error,created_at,sent_at FROM jinmemo_stay_mail WHERE booking_id IN ('+data.map((_,index)=>'$'+(index+1)).join(',')+') ORDER BY created_at DESC LIMIT 300',data.map(row=>row.id))).rows:[];
    await client.query('COMMIT');return {data:data.map(row=>({...row,mail:mails.filter(m=>m.booking_id===row.id).slice(0,10)})),total,page,pageSize:30,counts,day:input.day};
+  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
+ }
+ async exportBookings(body:unknown,actor:string){
+  const input=parse(stayBookingFilters.extend({includeFinance:z.boolean().default(false)}).strict(),body);await this.expire();const {sql,params}=stayBookingWhere(input),client=await this.db.pool.connect();
+  try{await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+   const rows=(await client.query('SELECT code,created_at,check_in,check_out,rooms,status,data FROM jinmemo_stay_bookings'+sql+' ORDER BY '+stayBookingOrder(input.mode)+' LIMIT 5001',params)).rows;
+   if(rows.length>5000)throw new BadRequestException('Có hơn 5.000 đơn phù hợp. Thu hẹp cơ sở, nhóm công việc, trạng thái hoặc từ khóa rồi xuất lại.');
+   const csv=staysCsv(rows,input.includeFinance);
+   await client.query('INSERT INTO jinmemo_audit(id,admin_id,action,entity_id)VALUES($1,$2,$3,$4)',[randomUUID(),actor,'stay.bookings.export',input.includeFinance?'with-finance':'booking-list']);await client.query('COMMIT');
+   return {csv,count:rows.length,filename:'jinmemo-don-phong-'+stayToday()+(input.includeFinance?'-gia-von':'')+'.csv'};
   }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
  }
  async act(id:string,body:unknown,actor:string){parse(z.uuid(),id);const input=parse(z.object({version:z.number().int().positive(),status:z.enum(states),operatorNote:z.string().trim().max(2000).default('')}).strict(),body),client=await this.db.pool.connect();try{await client.query('BEGIN');await client.query("SELECT id FROM jinmemo_migrations WHERE id='037_cart_requests' FOR UPDATE");await this.expire(client);const row=(await client.query('SELECT * FROM jinmemo_stay_bookings WHERE id=$1 FOR UPDATE',[id])).rows[0];if(!row||row.version!==input.version)throw new ConflictException('Đơn phòng vừa thay đổi. Tải lại.');if(input.status!==row.status&&!transitions[row.status]?.includes(input.status))throw new ConflictException('Không thể chuyển trạng thái này.');if(input.status==='CHECKED_IN'&&row.data.paymentStatus!=='PAID')throw new ConflictException('Ghi nhận thu tiền trước khi nhận phòng.');await client.query('UPDATE jinmemo_stay_bookings SET status=$1,data=$2,expires_at=$3,version=version+1 WHERE id=$4',[input.status,JSON.stringify({...row.data,operatorNote:input.operatorNote}),input.status==='CONFIRMED'?null:row.expires_at,id]);await enqueueStayMail(client,id,input.status,row.version+1);await client.query('INSERT INTO jinmemo_audit(id,admin_id,action,entity_id)VALUES($1,$2,$3,$4)',[randomUUID(),actor,'stay.booking.update',id]);await client.query('COMMIT');return {ok:true};}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}}
@@ -155,6 +161,7 @@ export class StaysService{
  @Get(':id/calendar')calendar(@Param('id')id:string,@Query()query:unknown,@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');return this.stays.calendar(id,query);}
  @Get('finance')finance(@Query()query:unknown,@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');return this.stays.finance(query);}
  @Get('bookings')bookings(@Query()query:unknown,@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');return this.stays.bookings(query);}
+ @Post('bookings/export')exportBookings(@Body()body:unknown,@Req()req:Request&{admin:{id:string}},@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');return this.stays.exportBookings(body,req.admin.id);}
  @Post('bookings/:id')act(@Param('id')id:string,@Body()body:unknown,@Req()req:Request&{admin:{id:string}}){return this.stays.act(id,body,req.admin.id);}
  @Post('bookings/:id/collect')collect(@Param('id')id:string,@Body()body:unknown,@Req()req:Request&{admin:{id:string}}){return this.stays.collect(id,body,req.admin.id);}
  @Post('bookings/:id/email')email(@Param('id')id:string,@Body()body:unknown,@Req()req:Request&{admin:{id:string}}){return this.stays.resend(id,body,req.admin.id);}
