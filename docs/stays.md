@@ -28,6 +28,16 @@ Sửa riêng ghi chú nội bộ không gửi email khách. Lưu hoàn toàn gi�
 
 Không tự sao chép mã cũ từ ghi chú nội bộ sang ô khách nhìn thấy. Nếu trước đây nhập mã trong ghi chú, bạn cần kiểm tra và điền lại vào ô riêng. Yêu cầu từ bản giao diện cũ không có các ô mới sẽ giữ dữ liệu mới đã lưu. Mã xác nhận không tự ghi nhận thu tiền, đổi giá hay thay trạng thái thanh toán.
 
+## Nhật ký xử lý đơn phòng
+
+Mở **Đơn đặt phòng → Xử lý → Nhật ký xử lý**. Bảng có thời gian theo Việt Nam, thao tác và email quản trị viên; giao dịch tự động hiện tên cổng thanh toán. Dùng Mới hơn / Cũ hơn để xem 20 thao tác mỗi trang, hoặc Làm mới nhật ký để lấy dữ liệu hiện tại. Chỉ tải khi mở mục này, không tải toàn bộ lịch sử cùng danh sách đơn.
+
+Các thay đổi mới ghi riêng xác nhận phòng, nhận phòng, hoàn tất, hủy, sửa mã/hướng dẫn nhận phòng và sửa ghi chú nội bộ. Một lần lưu đổi nhiều phần sẽ có từng dòng tương ứng. Ghi thu, đối soát và yêu cầu gửi lại email dùng nhật ký hiện có. Lưu không đổi gì, yêu cầu lỗi/xung đột, ghi thu hoặc gửi lại cùng mã yêu cầu không tạo thêm dòng trùng.
+
+Thời điểm tiếp nhận hiển thị riêng từ dữ liệu đơn. Thao tác cũ chỉ có nhãn Cập nhật đơn (nhật ký cũ); không suy ngược trạng thái hoặc bịa người xử lý. Tài khoản cũ không còn tra được và hệ thống không xác định hiện nhãn chung. Nhật ký này không phải lịch giao email thành công hay lịch sử hoàn tiền; xem các mục chuyên biệt tương ứng. Hết hạn giữ phòng tự động không có mốc thao tác quản trị trong bảng này.
+
+Chỉ admin được đọc. Bảng không kèm nội dung ghi chú, mã giao dịch, thông tin khách, khóa tra cứu hoặc mã định danh nội bộ của người xử lý. Xem nhật ký không cập nhật trạng thái, tính lại giá, ghi thu hay gửi email. Các giá trị đơn cũ giữ nguyên.
+
 ## In phiếu xác nhận / lưu PDF
 
 Trong **Đơn đặt phòng → Xử lý**, bấm **Xem / in xác nhận phòng**. Người đặt cũng có nút này trong trang tra cứu riêng. Chỉ mở phiếu cho đơn đã xác nhận, đang ở hoặc hoàn tất; chưa xác nhận/hủy/hết hạn bị chặn ở cả giao diện và API.

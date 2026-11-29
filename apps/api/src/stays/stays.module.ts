@@ -14,6 +14,7 @@ import {ManualMethods} from '../payments/manual-methods';
 import {RequestLimit} from '../http/request-limit';
 import {stayProperty,staySelection,stayDate,stayToday,stayNights,stayNight,calculateStay,type StayProperty,type StaySelection} from './stay-pricing';
 
+import {stayActivityLabels,stayActivityRow,stayBookingActions} from './stay-activity';
 import {stayConfirmationSheet} from './stay-confirmation-sheet';
 import {stayConfirmationFields,visibleStayConfirmation} from './stay-confirmation';
 import {staysCsv} from './stays-csv';
@@ -127,6 +128,16 @@ export class StaysService{
    await client.query('COMMIT');return {data:data.map(row=>({...row,mail:mails.filter(m=>m.booking_id===row.id).slice(0,10)})),total,page,pageSize:30,counts,day:input.day};
   }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
  }
+ async activity(id:string,raw:unknown){
+  parse(z.uuid(),id);const input=parse(z.object({page:z.coerce.number().int().min(1).max(100000).default(1)}).strict(),raw),client=await this.db.pool.connect();
+  try{await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+   const booking=(await client.query('SELECT code,created_at FROM jinmemo_stay_bookings WHERE id=$1',[id])).rows[0];if(!booking)throw new NotFoundException('Không tìm thấy đơn phòng.');
+   const actions=Object.keys(stayActivityLabels),where=' WHERE a.entity_id=$1 AND a.action IN ('+actions.map((_,i)=>'$'+(i+2)).join(',')+')',params=[id,...actions];
+   const total=Number((await client.query('SELECT COUNT(*) AS total FROM jinmemo_audit a'+where,params)).rows[0].total),page=Math.min(input.page,Math.max(1,Math.ceil(total/20)));
+   const rows=(await client.query('SELECT a.id,a.action,a.admin_id,a.created_at,u.email FROM jinmemo_audit a LEFT JOIN jinmemo_admins u ON u.id=a.admin_id'+where+' ORDER BY a.created_at DESC,a.id DESC LIMIT 20 OFFSET $'+(params.length+1),[...params,(page-1)*20])).rows;
+   await client.query('COMMIT');return {code:booking.code,createdAt:booking.created_at,data:rows.map(stayActivityRow),total,page,pageSize:20};
+  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
+ }
  async exportBookings(body:unknown,actor:string){
   const input=parse(stayBookingFilters.extend({includeFinance:z.boolean().default(false)}).strict(),body);await this.expire();const {sql,params}=stayBookingWhere(input),client=await this.db.pool.connect();
   try{await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
@@ -149,7 +160,7 @@ export class StaysService{
    const data={...row.data,...details,operatorNote,...(statusChanged&&input.status==='CONFIRMED'?{hotelConfirmedAt:new Date().toISOString()}:{})};
    await client.query('UPDATE jinmemo_stay_bookings SET status=$1,data=$2,expires_at=$3,version=version+1 WHERE id=$4',[input.status,JSON.stringify(data),input.status==='CONFIRMED'?null:row.expires_at,id]);
    if(statusChanged||detailsChanged&&visibleStayConfirmation(input.status,data))await enqueueStayMail(client,id,statusChanged?input.status:'STATUS',row.version+1);
-   await client.query('INSERT INTO jinmemo_audit(id,admin_id,action,entity_id)VALUES($1,$2,$3,$4)',[randomUUID(),actor,'stay.booking.update',id]);await client.query('COMMIT');return {ok:true};
+   for(const action of stayBookingActions(input.status,statusChanged,detailsChanged,operatorNote!==(row.data.operatorNote||'')))await client.query('INSERT INTO jinmemo_audit(id,admin_id,action,entity_id)VALUES($1,$2,$3,$4)',[randomUUID(),actor,action,id]);await client.query('COMMIT');return {ok:true};
   }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
  }
  async collect(id:string,body:unknown,actor:string){parse(z.uuid(),id);const input=parse(z.object({expectedTotal:z.number().int().positive(),method:z.enum(['BANK','CASH']),reference:z.string().trim().max(150).default(''),requestId:z.uuid(),verified:z.literal(true)}).strict(),body),client=await this.db.pool.connect();try{await client.query('BEGIN');const state=await this.payments.locked(client,id),ref=input.method==='CASH'?'CASH:STAY:'+input.requestId:input.reference.toUpperCase();if(state.row.data.paymentReference===ref&&state.row.data.paymentStatus==='PAID'){await client.query('COMMIT');return {ok:true};}if(state.reason||state.total!==input.expectedTotal)throw new ConflictException(state.reason||'Số tiền đã thay đổi.');if(input.method==='BANK'&&ref.length<3)throw new BadRequestException('Nhập mã giao dịch ngân hàng.');await this.payments.credit(client,state,ref,actor,input.method);await client.query('COMMIT');return {ok:true};}catch(e){await client.query('ROLLBACK');if((e as {code?:string}).code==='23505')throw new ConflictException('Mã giao dịch đã được ghi thu.');throw e;}finally{client.release();}}
@@ -184,6 +195,7 @@ export class StaysService{
  @Get(':id/calendar')calendar(@Param('id')id:string,@Query()query:unknown,@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');return this.stays.calendar(id,query);}
  @Get('finance')finance(@Query()query:unknown,@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');return this.stays.finance(query);}
  @Get('bookings')bookings(@Query()query:unknown,@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');return this.stays.bookings(query);}
+ @Get('bookings/:id/activity')activity(@Param('id')id:string,@Query()query:unknown,@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');return this.stays.activity(id,query);}
  @Get('bookings/:id/confirmation')confirmation(@Param('id')id:string,@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Robots-Tag','noindex, nofollow');return this.stays.adminConfirmation(id);}
  @Post('bookings/export')exportBookings(@Body()body:unknown,@Req()req:Request&{admin:{id:string}},@Res({passthrough:true})res:Response){res.setHeader('Cache-Control','private, no-store');return this.stays.exportBookings(body,req.admin.id);}
  @Post('bookings/:id')act(@Param('id')id:string,@Body()body:unknown,@Req()req:Request&{admin:{id:string}}){return this.stays.act(id,body,req.admin.id);}

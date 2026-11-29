@@ -190,6 +190,7 @@ CREATE TABLE IF NOT EXISTS jinmemo_refunds(
 CREATE INDEX IF NOT EXISTS jinmemo_refunds_root ON jinmemo_refunds(root_kind,root_id);
 CREATE INDEX IF NOT EXISTS jinmemo_refunds_recent ON jinmemo_refunds(created_at DESC);
 
+CREATE INDEX IF NOT EXISTS jinmemo_audit_entity_time ON jinmemo_audit(entity_id,created_at DESC,id DESC);
 CREATE TABLE IF NOT EXISTS jinmemo_stays(id uuid PRIMARY KEY,slug text NOT NULL UNIQUE,data jsonb NOT NULL,version integer NOT NULL DEFAULT 1,updated_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS jinmemo_stay_aliases(lang text NOT NULL,slug text NOT NULL,hotel_id uuid NOT NULL REFERENCES jinmemo_stays(id),PRIMARY KEY(lang,slug));
 CREATE TABLE IF NOT EXISTS jinmemo_stay_bookings(id uuid PRIMARY KEY,code text NOT NULL UNIQUE,hotel_id uuid NOT NULL REFERENCES jinmemo_stays(id),room_id uuid NOT NULL,check_in text NOT NULL,check_out text NOT NULL,rooms integer NOT NULL CHECK(rooms>0),status text NOT NULL DEFAULT 'PENDING',access_hash text NOT NULL,secret text NOT NULL,request_hash text NOT NULL,data jsonb NOT NULL,expires_at timestamptz,version integer NOT NULL DEFAULT 1,created_at timestamptz NOT NULL DEFAULT now());
