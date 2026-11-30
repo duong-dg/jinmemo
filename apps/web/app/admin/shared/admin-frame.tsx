@@ -1,4 +1,5 @@
 'use client';
+import '../admin-typography.css';
 import{useOrderNotifications}from'./order-notifications';
 import{adminLoginPath}from'../../../lib/admin-login-path';
 import{useEffect,useState}from'react';
