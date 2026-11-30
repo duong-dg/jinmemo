@@ -15,7 +15,7 @@ test('room offers require every night, respect capacity/closure/year rates and e
  const held={hotel_id:hotel.id,room_id:roomId,check_in:'2099-06-02',check_out:'2099-06-03',rooms:2};assert.equal(stayRoomOffers(hotel,choice,[held])[0].reason,'SOLD_OUT');
  assert.equal(stayRoomOffers(hotel,choice,[{...held,check_in:'2099-05-30',check_out:'2099-06-01'}])[0].available,true,'checkout frees the room for a same-day arrival');
  assert.equal(stayRoomOffers(hotel,choice,[{...held,hotel_id:randomUUID()}])[0].available,true);
- assert.equal(stayRoomOffers(hotel,{...choice,adults:5},[])[0].reason,'CAPACITY');
+ const capacity=stayRoomOffers(hotel,{...choice,adults:5},[])[0];assert.equal(capacity.reason,'CAPACITY');assert.deepEqual(capacity.suggestion,{rooms:3,total:3240000});assert.equal(stayRoomOffers(hotel,{...choice,adults:5},[held])[0].suggestion,undefined,'never recommend rooms missing on any night');assert.equal(stayRoomOffers(hotel,{...choice,adults:100},[])[0].suggestion,undefined,'stay within the booking limit of 20 rooms');
  hotel.rooms[0].maxChildren=0;assert.equal(stayRoomOffers(hotel,choice,[])[0].reason,'NO_CHILDREN');hotel.rooms[0].maxChildren=1;
  hotel.rooms[0].saleTo='2099-06-01';assert.equal(stayRoomOffers(hotel,choice,[])[0].reason,'NO_RATE');hotel.rooms[0].saleTo=undefined;
  hotel.rooms[0].rates.push({id:randomUUID(),from:'2099-06-02',to:'2099-06-02',closed:true,weekdays:[],priority:50,note:'PRIVATE'});assert.equal(stayRoomOffers(hotel,choice,[])[0].reason,'CLOSED');

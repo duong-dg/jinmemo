@@ -20,6 +20,12 @@ Dữ liệu tự cập nhật khoảng 60 giây khi trang đang hiển thị; c�
 
 API lấy loại phòng và số phòng đã giữ bằng một lần đọc danh sách đặt chỗ của cơ sở, kiểm tra đủ tất cả các đêm, không trả giá vốn, ghi chú lịch hay thông tin khách. Tìm kiếm cơ sở dùng cùng quy tắc tình trạng và giá. Xem phòng trống không tạo giữ chỗ mới; chỉ tạo đơn thành công mới giữ tồn. Báo giá và tạo đơn vẫn kiểm tra lại; một loại vừa hết phòng sau lúc xem sẽ bị chặn.
 
+## Gợi ý phòng phù hợp cho đoàn
+
+Khi số khách vượt sức chứa, thẻ phòng có thể đề xuất số phòng tối thiểu và tổng tiền cho cả kỳ nghỉ. Server kiểm tra lại sức chứa người lớn/trẻ em, giới hạn 20 phòng, lịch giá, khóa bán và số phòng còn lại trong tất cả các đêm trước khi đưa ra gợi ý. Không đề xuất loại không nhận trẻ em khi đoàn có trẻ em hoặc số phòng đề xuất không đủ tồn.
+
+Bấm Chọn N phòng mới cập nhật loại phòng và số phòng; giữ nguyên ngày, số người lớn/trẻ em rồi báo giá lại. Không tự đặt đơn, tự thêm khách hay thanh toán. Tổng gợi ý chưa áp voucher; khung báo giá bên cạnh tiếp tục kiểm tra voucher hiện tại. Trong các loại đã phù hợp với số phòng đang chọn, một loại có tổng tiền thấp nhất được đánh dấu Giá thấp nhất phù hợp; đây là so sánh giá tại cơ sở đang xem, chưa tính voucher, không phải xếp hạng chất lượng hay giá thấp nhất thị trường.
+
 ## Luồng đơn và tiền
 
 Khách chọn phòng/ngày/số khách → báo tổng từng đêm → điền liên hệ và chọn phương thức → tạo đơn JH. Tồn được khóa và kiểm tra toàn bộ kỳ ở khi tạo, yêu cầu lặp không tạo hai đơn. Online chưa trả giữ 30 phút; đơn trả sau giữ đến khi admin xử lý. Đơn xác nhận hoặc đã thu tiền không tự hết hạn. Không nhận đơn thì hủy để trả tồn.

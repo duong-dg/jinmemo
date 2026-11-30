@@ -2,7 +2,7 @@ import {calculateStay,stayNight,stayNights,stayToday,type StayProperty,type Stay
 
 export type StayAvailabilitySelection=Omit<StaySelection,'roomId'|'voucherCode'>;
 export type StayReservation={hotel_id:string;room_id:string;check_in:string;check_out:string;rooms:number};
-export type StayOffer={roomId:string;available:boolean;reason?:'PAST_DATE'|'MIN_NIGHTS'|'MAX_NIGHTS'|'NO_CHILDREN'|'CAPACITY'|'NO_RATE'|'CLOSED'|'SOLD_OUT'|'UNAVAILABLE';total?:number;originalTotal?:number;nights?:number};
+export type StayOffer={roomId:string;available:boolean;reason?:'PAST_DATE'|'MIN_NIGHTS'|'MAX_NIGHTS'|'NO_CHILDREN'|'CAPACITY'|'NO_RATE'|'CLOSED'|'SOLD_OUT'|'UNAVAILABLE';total?:number;originalTotal?:number;nights?:number;suggestion?:{rooms:number;total:number}};
 
 // Public projection only. Never return room/rate objects, cost or supplier notes.
 export function stayRoomOffers(property:StayProperty,input:StayAvailabilitySelection,reservations:StayReservation[]):StayOffer[]{
@@ -13,7 +13,12 @@ export function stayRoomOffers(property:StayProperty,input:StayAvailabilitySelec
   if(nights.length<property.minNights)return unavailable('MIN_NIGHTS');
   if(nights.length>property.maxNights)return unavailable('MAX_NIGHTS');
   if(input.children>0&&!room.maxChildren)return unavailable('NO_CHILDREN');
-  if(input.adults+input.children>room.maxGuests*input.rooms||input.adults>room.maxAdults*input.rooms||input.children>room.maxChildren*input.rooms)return unavailable('CAPACITY');
+  if(input.adults+input.children>room.maxGuests*input.rooms||input.adults>room.maxAdults*input.rooms||input.children>room.maxChildren*input.rooms){
+   const needed=Math.max(Math.ceil((input.adults+input.children)/room.maxGuests),Math.ceil(input.adults/room.maxAdults),input.children?Math.ceil(input.children/room.maxChildren):0);
+   // Recheck this room type only, once at its minimum capacity. Never suggest unavailable stock.
+   const candidate=needed>input.rooms&&needed<=20?stayRoomOffers({...property,rooms:[room]},{...input,rooms:needed},reservations)[0]:undefined;
+   return {...unavailable('CAPACITY'),...(candidate?.available?{suggestion:{rooms:needed,total:candidate.total!}}:{})};
+  }
   if(room.saleFrom&&input.checkIn<room.saleFrom||room.saleTo&&nights[nights.length-1]>room.saleTo)return unavailable('NO_RATE');
   const held=reservations.filter(r=>r.hotel_id===property.id&&r.room_id===room.id);
   const nightly=nights.map(date=>stayNight(room,date));
