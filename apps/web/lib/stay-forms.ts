@@ -1,4 +1,5 @@
 import {stayDay,stayNextDay,type StayProperty,type StayRoom,type StayVoucher} from './stays';
+import {contactPhoneError} from './contact-validation';
 
 export function validStayDay(value:string|undefined):value is string{
  if(!value||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
@@ -25,8 +26,8 @@ export function stayGuestHint(room:Pick<StayRoom,'maxGuests'|'maxAdults'|'maxChi
 }
 export function stayContactError(contact:{name:string;phone:string},en=false){
  if(contact.name.trim().length<2)return en?'Please enter the guest’s full name.':'Vui lòng điền họ tên người đặt phòng.';
- const phone=contact.phone.trim(),digits=phone.replace(/\D/g,'').length;
- if(!/^\+?[0-9 ()-]{8,25}$/.test(phone)||digits<8||digits>15)return en?'Please enter a phone number with 8–15 digits.':'Số điện thoại cần có từ 8 đến 15 chữ số.';
+ const phoneError=contactPhoneError(contact.phone,en);
+ if(phoneError)return phoneError;
  return '';
 }
 const integer=(value:unknown,min:number,max:number)=>typeof value==='number'&&Number.isInteger(value)&&value>=min&&value<=max;

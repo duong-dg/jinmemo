@@ -1,4 +1,5 @@
 'use client';
+import {PhoneField,EmailField} from '../components/contact-fields';
 import {PolicyAgreement} from '../components/policy-agreement';
 import {translator,errorText} from '../../lib/i18n';
 import {useLocale} from '../components/locale-context';
@@ -123,7 +124,7 @@ export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;ini
       </fieldset>
       <div className="gift-contact">
        <label>{t("Họ tên")}<input name="name" required minLength={2} maxLength={120} autoComplete="name"/></label>
-       <label>{t("Số điện thoại")}<input name="phone" type="tel" required maxLength={25} autoComplete="tel"/></label>
+       <label>{t("Số điện thoại")}<PhoneField en={locale==='en'} required/></label>
        {delivery?<GiftAddress onChange={setAddress}/>:<PickupCounter locations={locations} id={pickup} onChange={setPickup}/>}
       </div>
       <dl className="gift-totals"><div><dt>{t("Tiền hàng")}</dt><dd>{giftMoney(subtotal)}</dd></div><div><dt>{t("Phí giao")}</dt><dd>{giftMoney(fee)}</dd></div><div><dt>{t("Tổng cộng")}</dt><dd>{giftMoney(subtotal+fee)}</dd></div></dl>

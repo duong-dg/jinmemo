@@ -1,3 +1,4 @@
+import {contactPhoneInput} from '../http/contact-input';
 import {ticketGiftEligibility} from './ticket-gift';
 import {GiftExpiry} from './gift-expiry';
 import {giftOrderFilter} from './gift-order-search';
@@ -15,7 +16,7 @@ const promotion=z.object({id:z.uuid(),name:z.string().trim().min(1).max(120),min
 const settings=z.object({version:z.number().int().nonnegative(),enabled:z.boolean(),shippingFee:z.number().int().min(0).max(10000000),items:z.array(item).max(200),promotions:z.array(promotion).max(100).default([]),ticketPickup:z.object({name:z.string().trim().max(150),nameEn:z.string().trim().max(150).default(''),address:z.string().trim().max(500),addressEn:z.string().trim().max(500).default(''),productIds:z.array(z.string().min(1).max(100)).max(200)}).strict().optional()}).strict();
 const order=z.object({
  requestId:z.uuid(), fulfillment:z.enum(['PICKUP','DELIVERY']),expectedTotal:z.number().int().positive(),
- name:z.string().trim().min(2).max(120),phone:z.string().trim().regex(/^\+?[0-9 ()-]{8,25}$/),
+ name:z.string().trim().min(2).max(120),phone:contactPhoneInput,
  ticketCart:z.object({code:z.string().regex(/^JC[A-F0-9]{10}$/),accessKey:z.string().regex(/^[a-f0-9]{64}$/)}).strict().optional(),
  pickupCounterId:z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/).optional(),
  address:z.string().trim().max(500).default(''),lines:z.array(z.object({id:z.uuid(),quantity:z.number().int().min(1).max(50)}).strict()).min(1).max(20),

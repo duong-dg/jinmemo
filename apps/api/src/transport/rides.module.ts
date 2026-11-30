@@ -1,3 +1,4 @@
+import {contactPhoneInput,contactEmailInput} from '../http/contact-input';
 import {ridesCsv} from './rides-csv';
 import type {PosActor} from '../pos/pos.schema';
 import {rideLinks} from './ride-links';
@@ -19,7 +20,7 @@ export const splitShare=(total:number,target:number,offset:number,count:number)=
 const poolAccepts=(pool:any)=>pool.status==='OPEN'&&new Date(pool.visit_date+'T'+pool.departure+':00+07:00').getTime()>Date.now()+30*60000;
 export const rideStates=['PENDING','WAITING_MATCH','MATCHED','WAITING_PICKUP','PICKED_UP','RUNNING','COMPLETED','CANCELLED'] as const;
 const route=z.object({roundTrip:z.boolean().optional(),from:z.string().min(1).max(80),to:z.string().min(1).max(80),passengers:z.number().int().min(1).max(60),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),time:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),flexMinutes:z.union([z.literal(0),z.literal(30),z.literal(60)]),mode:z.enum(['PRIVATE','SHARED']),locale:z.enum(['vi','en']).optional()}).strict();
-const booking=route.extend({returnTime:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),payment:z.enum(['PAY_LATER','QR']).default('PAY_LATER'),shareSize:z.number().int().min(2).max(60).optional(),poolId:z.uuid().optional(),requestKey:z.uuid(),vehicleId:z.string().min(1).max(80),expectedTotal:z.number().int().min(0),contact:z.object({name:z.string().trim().min(2).max(120),phone:z.string().trim().regex(/^\+?[0-9 ()-]{8,25}$/),email:z.email().max(200)}).strict(),pickup:z.string().trim().min(3).max(300),dropoff:z.string().trim().min(3).max(300),note:z.string().trim().max(1000).default('')}).strict();
+const booking=route.extend({returnTime:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),payment:z.enum(['PAY_LATER','QR']).default('PAY_LATER'),shareSize:z.number().int().min(2).max(60).optional(),poolId:z.uuid().optional(),requestKey:z.uuid(),vehicleId:z.string().min(1).max(80),expectedTotal:z.number().int().min(0),contact:z.object({name:z.string().trim().min(2).max(120),phone:contactPhoneInput,email:contactEmailInput}).strict(),pickup:z.string().trim().min(3).max(300),dropoff:z.string().trim().min(3).max(300),note:z.string().trim().max(1000).default('')}).strict();
 function rideListFilter(date:string,status:string,q:string){
  const input=parse(z.object({date:z.string().max(10),status:z.string().refine(v=>v===''||rideStates.includes(v as any)),q:z.string().trim().max(100)}).strict(),{date,status,q});
  if(input.date&&(!/^\d{4}-\d{2}-\d{2}$/.test(input.date)||!Number.isFinite(Date.parse(input.date+'T00:00:00Z'))||new Date(input.date+'T00:00:00Z').toISOString().slice(0,10)!==input.date))throw new BadRequestException('Ngày đi không hợp lệ.');

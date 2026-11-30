@@ -34,6 +34,7 @@ test('gift checkout charges shipping once, prevents repeat stock deductions and 
   const save=await call('/admin/gifts',config,cookie);assert.equal(save.status,201,await save.clone().text());
   const order={requestId:randomUUID(),fulfillment:'DELIVERY',expectedTotal:110000,name:'Khách Test',phone:'0901234567',address:'123 Hội An, Đà Nẵng',lines:[{id,quantity:2}]};
   assert.equal((await call('/gifts',{...order,expectedTotal:60000})).status,409);
+  assert.equal((await call('/gifts',{...order,phone:'12345678'})).status,400);
   const booked=await call('/gifts',order);assert.equal(booked.status,201,await booked.clone().text());
   assert.equal((await booked.json()).total,110000);
   assert.equal((await call('/gifts',order)).status,201);

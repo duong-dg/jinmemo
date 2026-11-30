@@ -20,6 +20,7 @@ test('immediate booking → collect → partial/full delivery; optional instruct
     const input={requestId:randomUUID(),accessKey:randomBytes(32).toString('hex'),productId:product.id,variantId:product.variants[0].id,date:'2099-06-01',quantities:{ADULT:2},expectedTotal:product.variants[0].prices.ADULT*2,contact:{name:'Test Guest',phone:'0901234567',email:'guest@example.test',note:''},accepted:true};
     assert.equal((await call('/orders',input)).status,400,'demo products must not take orders');
     product.demo=false;await call('/admin/products',product,true);
+    for(const contact of [{...input.contact,phone:'12345678'},{...input.contact,email:'wrong@@gmail.com'}])assert.equal((await call('/orders',{...input,contact})).status,400);
     assert.equal((await call('/orders',{...input,expectedTotal:1})).status,409,'client cannot alter price');
     assert.equal((await call('/orders',{...input,date:'2020-01-01'})).status,400);
     res=await call('/orders',input);assert.equal(res.status,201);const result=await res.json();assert.match(result.code,/^JM[A-F0-9]{10}$/);
