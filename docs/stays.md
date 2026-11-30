@@ -16,6 +16,10 @@ Trong Cơ sở & loại phòng → Thông tin cơ sở, chọn Điểm đến d�
 
 Sau khi liên kết, tên điểm đến trên cơ sở và website theo danh sách mới nhất. Không sửa nội dung, địa chỉ hay giá/trạng thái của đơn đã lưu. Không lưu trữ được điểm đến còn cơ sở đang liên kết; chuyển điểm đến của cơ sở trước. Không chọn điểm đến hoặc cấp cha đã lưu trữ.
 
+## Tìm phòng bằng nút tìm kiếm
+
+Trang danh sách lưu trú chỉ gọi API tìm phòng khi bấm Tìm phòng hoặc nhấn Enter trong form. Vừa mở trang hiển thị danh mục và giá cơ bản, không tự truy vấn tồn phòng. Sửa tên, ngày hoặc số khách chưa gửi truy vấn; kết quả và link Xem phòng vẫn dùng bộ lọc đã tìm, có nhắc bấm tìm khi đang sửa bộ lọc. Bấm tìm lại với cùng lựa chọn sẽ kiểm tra lại tồn; Thử lại dùng yêu cầu tìm trước đó. Trong trang chi tiết, giá/tồn từng loại phòng vẫn kiểm tra khi thay đổi lịch để tránh đặt nhầm.
+
 ## So sánh giá và phòng trống theo kỳ nghỉ
 
 Trong trang chi tiết cơ sở, từng loại phòng hiện **tổng tiền cho toàn bộ ngày và số phòng đang chọn**, đã tính ưu đãi phòng. Có giá gốc gạch ngang khi được giảm. Chưa tính voucher phòng; nếu đã áp mã, thẻ ghi rõ Chưa áp voucher. Tổng sau voucher và giá từng đêm xem ở khung Lịch nghỉ của bạn.
