@@ -4,8 +4,8 @@ import { readCart, useTicketCart, writeCart, type CartLine } from '../../lib/tic
 import type { InventoryAvailability } from '../../lib/inventory';
 import { saleSignature } from '../../lib/sales-cart';
 export type SaleQuote = { total: number; unitPrices?: Record<string, number>; lines: { customerType: string; unitPrice: number; quantity: number }[]; inventory?: InventoryAvailability; timeSlot?: { id: string; start: string } };
-export async function salesQuote(path: string, line: Pick<CartLine, 'productId' | 'variantId' | 'date' | 'slotId' | 'quantities'>, signal?: AbortSignal): Promise<SaleQuote> {
-  const response = await fetch('/api/v1/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-JinMemo-Admin': '1', 'X-JinMemo-POS': '1', 'X-JinMemo-Partner': '1' }, cache: 'no-store', signal, body: JSON.stringify({ productId: line.productId, variantId: line.variantId, date: line.date, ...(line.slotId ? { slotId: line.slotId } : {}), quantities: line.quantities }) });
+export async function salesQuote(path: string, line: Pick<CartLine, 'productId' | 'variantId' | 'date' | 'slotId' | 'quantities' | 'priceOverrides'>, signal?: AbortSignal): Promise<SaleQuote> {
+  const response = await fetch('/api/v1/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-JinMemo-Admin': '1', 'X-JinMemo-POS': '1', 'X-JinMemo-Partner': '1' }, cache: 'no-store', signal, body: JSON.stringify({ productId: line.productId, variantId: line.variantId, date: line.date, ...(line.slotId ? { slotId: line.slotId } : {}), quantities: line.quantities,...(line.priceOverrides?{priceOverrides:Object.fromEntries(Object.entries(line.priceOverrides).filter(([g])=>line.quantities[g]>0))}:{}) }) });
   const data = await response.json(); if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join('\n') : data.message || 'Không lấy được giá.'); return data;
 }
 export function useSalesBasket(scope: string, quotePath: string) {

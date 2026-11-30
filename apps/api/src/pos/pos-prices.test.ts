@@ -1,0 +1,31 @@
+import 'reflect-metadata';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID,randomBytes} from 'node:crypto';
+import {newDb} from 'pg-mem';
+import {Test} from '@nestjs/testing';
+import {AppModule} from '../app.module';
+import {OrdersService} from '../orders/orders.service';
+test('only counter admins can quote and sell custom ticket prices, including multi-package carts',async()=>{
+ process.env.NODE_ENV='test';process.env.SEED_DEMO_DATA='true';process.env.PUBLIC_BASE_URL='https://pos-price.example.test';process.env.ADMIN_EMAIL='price-admin@example.test';process.env.ADMIN_PASSWORD='price-admin-fixture-password';
+ const pool=new(newDb({noAstCoverageCheck:true}).adapters.createPg().Pool)(),module=await Test.createTestingModule({imports:[AppModule]}).overrideProvider('DB_POOL').useValue(pool).compile(),app=module.createNestApplication();app.setGlobalPrefix('api/v1');
+ try{await app.listen(0,'127.0.0.1');const base=await app.getUrl()+'/api/v1';
+ const call=(path:string,body?:unknown,cookie='')=>fetch(base+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',Origin:process.env.PUBLIC_BASE_URL!,'X-JinMemo-Admin':'1','X-JinMemo-POS':'1',...(cookie?{Cookie:cookie}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const cookie=(await call('/admin/login',{email:process.env.ADMIN_EMAIL,password:process.env.ADMIN_PASSWORD})).headers.get('set-cookie')!.split(';')[0];
+ const product=(await(await call('/admin/products',undefined,cookie)).json()).data[0];product.demo=false;product.rules=[];product.closures=[];product.variants[0].prices={ADULT:600000,CHILD:300000};assert.equal((await call('/admin/products',product,cookie)).status,201);
+ const selection={productId:product.id,variantId:product.variants[0].id,date:'2099-06-01',quantities:{ADULT:2,CHILD:1},priceOverrides:{ADULT:540000}};
+ let response=await call('/admin/pos/quotes',selection,cookie);assert.equal(response.status,201,await response.clone().text());assert.equal((await response.json()).total,1380000);
+ assert.equal((await call('/admin/pos/quotes',selection)).status,401);
+ const staff={id:randomUUID(),name:'Staff',email:'staff-price@example.test',password:'staff-price-fixture-password',status:'ACTIVE',counterIds:['main'],permissions:['SELL'],version:0};assert.equal((await call('/admin/pos-users',staff,cookie)).status,201);
+ const staffCookie=(await call('/pos/login',{email:staff.email,password:staff.password})).headers.get('set-cookie')!.split(';')[0];assert.equal((await call('/pos/quotes',selection,staffCookie)).status,403);
+ const contact={name:'Fixture customer',phone:'0901234567',email:'customer@example.test',note:''},item={...selection,expectedTotal:1380000},keys=()=>({requestId:randomUUID(),accessKey:randomBytes(32).toString('hex')}),body={...keys(),items:[item],counterId:'main',contact,accepted:true};
+ assert.equal((await call('/pos/carts',body,staffCookie)).status,403);
+ assert.equal((await call('/orders',{...item,...keys(),contact,accepted:true})).status,403);
+ await assert.rejects(()=>module.get(OrdersService).create({...item,...keys(),contact,accepted:true},'partner-fixture'),/Chỉ quản trị/);
+ assert.equal((await call('/carts',{...body,counterId:undefined})).status,403);
+ response=await call('/admin/carts/pos',body,cookie);assert.equal(response.status,201,await response.clone().text());const created=await response.json();assert.ok(created.code);assert.equal((await(await call('/admin/carts/pos',body,cookie)).json()).code,created.code);
+ const orders=(await pool.query('SELECT id,snapshot FROM jinmemo_orders')).rows;assert.equal(orders.length,1);assert.equal(orders[0].snapshot.total,1380000);assert.equal(orders[0].snapshot.lines[0].unitPrice,540000);assert.equal(orders[0].snapshot.lines[0].originalUnitPrice,600000);
+ assert.equal((await pool.query("SELECT id FROM jinmemo_audit WHERE action='pos.price-override'")).rows.length,1);
+ product.variants[0].prices.ADULT=700000;product.version++;assert.equal((await call('/admin/products',product,cookie)).status,201);assert.equal((await pool.query('SELECT snapshot FROM jinmemo_orders')).rows[0].snapshot.total,1380000);
+ }finally{await app.close();}
+});

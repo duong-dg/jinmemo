@@ -14,6 +14,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.module';
 import { ManagedProduct } from '../admin/product.schema';
+import {applyPosPrices} from '../pricing/pos-price';
 import { calculateQuote } from '../pricing/pricing';
 import { ActionInput, OrderInput } from './orders.schema';
 import{PartnerAccount,PriceGroup}from'../partners/partners.schema';
@@ -28,6 +29,7 @@ export class OrdersService {
   constructor(private readonly manualMethods:ManualMethods,private readonly stock:TicketStockService,private readonly db: DatabaseService,private readonly mail:MailService,private readonly inventory:InventoryService,private readonly vouchers:VouchersService,private readonly supply:SupplyService,private readonly shifts:ShiftsService) {}
   private async checkPosStaff(client:Pick<PoolClient,'query'>,staffId:string,counterId:string,permission:string){const result=await client.query('SELECT data FROM jinmemo_pos_users WHERE id=$1 FOR SHARE',[staffId]);const user=result.rows[0]?.data;if(!user||user.status!=='ACTIVE'||!user.counterIds.includes(counterId)||!user.permissions.includes(permission))throw new ForbiddenException('Quyền hoặc quầy được gán đã thay đổi. Đăng nhập lại để tiếp tục.');}
   async create(input: OrderInput,partnerId?:string,pos?:{counterId:string;adminId:string;staffId?:string},tx?:{client:PoolClient;silent?:boolean}) {
+    if(input.priceOverrides&&Object.keys(input.priceOverrides).length&&(!pos||pos.staffId))throw new ForbiddenException('Chỉ quản trị được chỉnh giá bán tại quầy.');
     if(input.voucherCode&&(partnerId||pos))throw new BadRequestException('Mã giảm giá chỉ dùng cho đơn web bán lẻ.');
     const requestHash = hash(JSON.stringify(pos?{pos,input}:partnerId?{partnerId,input}:input));
     const client = tx?.client || await this.db.pool.connect();
@@ -53,7 +55,7 @@ export class OrdersService {
       let quote:ReturnType<typeof calculateOnlineQuote>;
       try { quote = (!partnerId&&!pos?calculateOnlineQuote:calculateQuote)(product, input.variantId, input.date, input.quantities, product.rules, product.closures,input.slotId); }
       catch (e) { throw new BadRequestException(e instanceof Error ? e.message : 'Không thể lấy giá.'); }
-      if(group)quote=applyNetPricing(quote,group);
+      if(group)quote=applyNetPricing(quote,group);if(pos)quote=applyPosPrices(quote,input.priceOverrides);
       const quantity=quote.lines.reduce((sum,line)=>sum+line.quantity,0);await this.inventory.check(product.id,input.variantId,input.date,quote.timeSlot?.id||'',quantity,client);
       if(product.transport?.mode==='SHARED'){const capacity=await this.inventory.availability(product.id,input.variantId,input.date,quote.timeSlot?.id||'',client);if(!capacity.limited)throw new BadRequestException('Xe ghép chưa mở số chỗ. Liên hệ quản trị.');}
       if(!partnerId&&!pos)try{checkOnlineVoucher(quote,input.voucherCode);}catch(e){throw new BadRequestException((e as Error).message);}
@@ -73,6 +75,7 @@ export class OrdersService {
       await this.inventory.allocate(client,id,product.id,input.variantId,input.date,quote.timeSlot?.id||'',quantity);
       if(discount)await this.vouchers.allocate(client,id,discount.id);
       if(pos){await client.query('INSERT INTO jinmemo_pos_orders(order_id,counter_id,admin_id)VALUES($1,$2,$3)',[id,pos.counterId,pos.adminId]);await client.query('INSERT INTO jinmemo_audit(id,admin_id,action,entity_id)VALUES($1,$2,$3,$4)',[randomUUID(),pos.adminId,'pos.order-create',id]);}
+      if(pos&&input.priceOverrides&&Object.keys(input.priceOverrides).length)await client.query('INSERT INTO jinmemo_audit(id,admin_id,action,entity_id)VALUES($1,$2,$3,$4)',[randomUUID(),pos.adminId,'pos.price-override',id]);
       if(partnerId)await client.query('INSERT INTO jinmemo_partner_orders(order_id,partner_id)VALUES($1,$2)',[id,partnerId]);else{await this.mail.register(client,id,customerAccessKey);if(!tx?.silent)await this.mail.enqueue(client,id,'CREATED',1);}
       if(!tx)await client.query('COMMIT'); return { code, accessKey: input.accessKey };
     } catch (e) {

@@ -1,8 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { saleIdentity, setSaleQuantity } from './sales-cart';
+import { saleIdentity, saleSignature, setSaleQuantity } from './sales-cart';
 import type { CartLine } from './ticket-cart';
 const eco: CartLine = { id: 'eco-draft', productId: 'memories', variantId: 'eco', productName: 'Ký ức', variantName: 'Eco', date: '2099-06-01', quantities: { ADULT: 0, CHILD: 0 }, expectedTotal: 0 };
+test('custom POS prices stay attached to their line and invalidate old checkout consent',()=>{
+ const retail={...eco,quantities:{ADULT:1},expectedTotal:600000},custom={...retail,priceOverrides:{ADULT:540000},expectedTotal:540000};
+ assert.notEqual(saleSignature([retail]),saleSignature([custom]));
+ const changed=setSaleQuantity([custom],custom,'ADULT',2,{ADULT:540000});assert.equal(changed[0].expectedTotal,1080000);assert.deepEqual(changed[0].priceOverrides,{ADULT:540000});assert.equal(custom.quantities.ADULT,1);
+});
 test('central selection and cart edit set absolute quantities, restore existing packages and keep date/slot identities independent', () => {
   let lines = setSaleQuantity([], eco, 'ADULT', 3, { ADULT: 300, CHILD: 150 });
   const original = lines;

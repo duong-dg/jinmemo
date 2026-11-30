@@ -1,3 +1,4 @@
+import {applyPosPrices} from '../pricing/pos-price';
 import{calculateOnlineQuote,checkOnlineVoucher}from'../pricing/online-discount';
 import {reserveTicketGift} from '../gifts/ticket-gift';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
@@ -53,11 +54,13 @@ export class CartsService {
     let total = 0, guests = 0;
     const identities = new Set<string>();
     for (const line of input.items) {
+      if(line.priceOverrides&&Object.keys(line.priceOverrides).length&&(context.channel!=='POS'||context.actor?.role!=='ADMIN'))throw new ForbiddenException('Chỉ quản trị được chỉnh giá bán tại quầy.');
       if (line.date < today) throw new BadRequestException('Ngày sử dụng đã qua.');
       const product = products.get(line.productId), identity = JSON.stringify([line.productId, line.variantId, line.date, line.slotId || '']);
       if (identities.has(identity)) throw new BadRequestException('Gộp số lượng các dòng cùng gói/ngày/giờ trước khi đặt.'); identities.add(identity);
       if (input.locale === 'en' && !translated('PRODUCT', product)) throw new ConflictException('English content has changed. Please refresh before booking.');
       let quote:ReturnType<typeof calculateOnlineQuote>; try { quote = (context.channel==='WEB'?calculateOnlineQuote:calculateQuote)(product, line.variantId, line.date, line.quantities, product.rules, product.closures, line.slotId); if (pricing) quote = applyNetPricing(quote, pricing); } catch (e) { throw new BadRequestException((e as Error).message); }
+      if(context.channel==='POS')quote=applyPosPrices(quote,line.priceOverrides);
       const quantity = quote.lines.reduce((n, l) => n + l.quantity, 0), slot = quote.timeSlot?.id || '';
       await this.inventory.check(line.productId, line.variantId, line.date, slot, quantity, client);
       if(context.channel==='WEB')try{checkOnlineVoucher(quote,line.voucherCode);}catch(e){throw new BadRequestException((e as Error).message);}
