@@ -14,6 +14,7 @@ import {ManualMethods} from '../payments/manual-methods';
 import {RequestLimit} from '../http/request-limit';
 import {stayProperty,staySelection,stayDate,stayToday,stayNights,stayNight,calculateStay,type StayProperty,type StaySelection} from './stay-pricing';
 
+import {sharedStayDestination} from './stay-destination';
 import {stayRoomOffers} from './stay-availability';
 import {stayActivityLabels,stayActivityRow,stayBookingActions} from './stay-activity';
 import {stayConfirmationSheet} from './stay-confirmation-sheet';
@@ -37,7 +38,7 @@ const online=(method:string)=>['VNPAY','VNPAY_QR','SEPAY','VNPAY_CARD','SEPAY_CA
 export class StaysService{
  constructor(private readonly db:DatabaseService,private readonly features:FeaturesService,private readonly media:MediaService,private readonly mail:MailService,private readonly payments:HotelPayments,private readonly manual:ManualMethods){}
  private async expire(client:Pick<PoolClient,'query'>=this.db.pool){await client.query("UPDATE jinmemo_stay_bookings SET status='EXPIRED',version=version+1 WHERE status='PENDING' AND expires_at<=$1 AND data->>'paymentStatus'='UNPAID'",[new Date()]);}
- async properties(){return (await this.db.pool.query('SELECT * FROM jinmemo_stays ORDER BY updated_at DESC,id')).rows.map(row=>({...row.data,id:row.id,slug:row.slug,version:row.version,updatedAt:row.updated_at})) as (StayProperty&{updatedAt:string})[];}
+ async properties(){const items=(await this.db.pool.query('SELECT * FROM jinmemo_stays ORDER BY updated_at DESC,id')).rows.map(row=>({...row.data,id:row.id,slug:row.slug,version:row.version,updatedAt:row.updated_at})) as (StayProperty&{updatedAt:string})[];if(!items.some(p=>p.destinationId))return items;const nodes=(await this.db.pool.query('SELECT data FROM jinmemo_destinations')).rows.map(r=>r.data);return items.map(p=>sharedStayDestination(p,nodes));}
  private publicProperty(p:StayProperty,lang='vi'){
   const en=lang==='en',name=(vi:string,english?:string)=>en&&english?english:vi;
   return {id:p.id,slug:en?(p.slugEn||p.slug):p.slug,name:name(p.name,p.nameEn),description:name(p.description,p.descriptionEn),destination:name(p.destination,p.destinationEn),address:name(p.address,p.addressEn),mapUrl:p.mapUrl,coverId:p.coverId,galleryIds:p.galleryIds,amenities:name(p.amenities,p.amenitiesEn),policy:name(p.policy,p.policyEn),checkInTime:p.checkInTime,checkOutTime:p.checkOutTime,minNights:p.minNights,maxNights:p.maxNights,languages:['vi','en'],localePaths:{vi:'/dat-phong/'+p.slug,en:'/en/stays/'+(p.slugEn||p.slug)},rooms:p.rooms.filter(r=>r.active).map(r=>({id:r.id,name:name(r.name,r.nameEn),description:name(r.description,r.descriptionEn),beds:name(r.beds,r.bedsEn),imageId:r.imageId,maxGuests:r.maxGuests,maxAdults:r.maxAdults,maxChildren:r.maxChildren,price:r.price,saleFrom:r.saleFrom,saleTo:r.saleTo,discount:r.discount})),fromPrice:p.rooms.filter(r=>r.active).reduce((min,r)=>Math.min(min,r.price),Infinity)};
@@ -69,9 +70,10 @@ export class StaysService{
   if(!p||p.status!=='PUBLISHED'||!p.rooms.some(r=>r.active))throw new NotFoundException('Không tìm thấy cơ sở lưu trú.');return this.publicProperty(p,lang);
  }
  async save(body:unknown,actor:string){
-  const p=parse(stayProperty,body);if(p.status==='PUBLISHED'&&!p.rooms.some(r=>r.active))throw new BadRequestException('Thêm ít nhất một loại phòng đang mở trước khi xuất bản.');
+  let p=parse(stayProperty,body);if(p.status==='PUBLISHED'&&!p.rooms.some(r=>r.active))throw new BadRequestException('Thêm ít nhất một loại phòng đang mở trước khi xuất bản.');
   await this.media.validateIds([...(p.coverId?[p.coverId]:[]),...p.galleryIds,...p.rooms.flatMap(r=>r.imageId?[r.imageId]:[])]);
   const client=await this.db.pool.connect();try{await client.query('BEGIN');await client.query("SELECT id FROM jinmemo_migrations WHERE id='037_cart_requests' FOR UPDATE");await this.expire(client);
+   if(p.destinationId){await client.query("SELECT id FROM jinmemo_migrations WHERE id='009_destination_lock' FOR UPDATE");p=sharedStayDestination(p,(await client.query('SELECT data FROM jinmemo_destinations')).rows.map(r=>r.data),true);}
    const old=(await client.query('SELECT * FROM jinmemo_stays WHERE id=$1 FOR UPDATE',[p.id])).rows[0];if(old?old.version!==p.version:p.version!==0)throw new ConflictException('Cơ sở vừa thay đổi. Tải lại trước khi lưu.');
    const all=(await client.query('SELECT id,slug,data FROM jinmemo_stays')).rows;
    if(all.some(row=>row.id!==p.id&&(row.slug===p.slug||(row.data.slugEn||row.slug)===(p.slugEn||p.slug))))throw new ConflictException('Đường dẫn lưu trú đã được sử dụng.');
@@ -87,7 +89,7 @@ export class StaysService{
  async remove(id:string,body:unknown,actor:string){parse(z.uuid(),id);const {version}=parse(z.object({version:z.number().int().positive()}).strict(),body),client=await this.db.pool.connect();try{await client.query('BEGIN');await client.query("SELECT id FROM jinmemo_migrations WHERE id='037_cart_requests' FOR UPDATE");const p=(await client.query('SELECT version FROM jinmemo_stays WHERE id=$1 FOR UPDATE',[id])).rows[0];if(!p||p.version!==version)throw new ConflictException('Cơ sở đã thay đổi.');if((await client.query('SELECT id FROM jinmemo_stay_bookings WHERE hotel_id=$1 LIMIT 1',[id])).rowCount)throw new ConflictException('Cơ sở đã có lịch sử đơn. Chuyển sang lưu trữ để giữ hồ sơ.');await client.query('DELETE FROM jinmemo_stay_aliases WHERE hotel_id=$1',[id]);await client.query('DELETE FROM jinmemo_stays WHERE id=$1',[id]);await client.query('INSERT INTO jinmemo_audit(id,admin_id,action,entity_id)VALUES($1,$2,$3,$4)',[randomUUID(),actor,'stay.property.delete',id]);await client.query('COMMIT');return {ok:true};}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}}
  private async price(input:StaySelection,client:Pick<PoolClient,'query'>=this.db.pool,lock=false){
   if(!(await this.features.read(client)).staysEnabled)throw new ConflictException('Đặt phòng đang tắt.');
-  const row=(await client.query('SELECT * FROM jinmemo_stays WHERE id=$1'+(lock?' FOR UPDATE':''),[input.hotelId])).rows[0];if(!row||row.data.status!=='PUBLISHED')throw new NotFoundException('Cơ sở chưa mở đặt phòng.');const property={...row.data,id:row.id,version:row.version} as StayProperty;
+  const row=(await client.query('SELECT * FROM jinmemo_stays WHERE id=$1'+(lock?' FOR UPDATE':''),[input.hotelId])).rows[0];if(!row||row.data.status!=='PUBLISHED')throw new NotFoundException('Cơ sở chưa mở đặt phòng.');let property={...row.data,id:row.id,version:row.version} as StayProperty;if(property.destinationId)property=sharedStayDestination(property,(await client.query('SELECT data FROM jinmemo_destinations')).rows.map(r=>r.data));
   let base:ReturnType<typeof calculateStay>;try{base=calculateStay(property,input);}catch(e){throw new BadRequestException((e as Error).message);}
   const reservations=(await client.query("SELECT check_in,check_out,rooms FROM jinmemo_stay_bookings WHERE hotel_id=$1 AND room_id=$2 AND check_in<$3 AND check_out>$4 AND status NOT IN ('CANCELLED','EXPIRED')",[input.hotelId,input.roomId,input.checkOut,input.checkIn])).rows;
   const nights=base.nights.map(n=>{const used=reservations.filter(r=>r.check_in<=n.date&&r.check_out>n.date).reduce((sum,r)=>sum+r.rooms,0),remaining=Math.max(0,n.stock-used);if(remaining<input.rooms)throw new ConflictException('Đêm '+n.date+' chỉ còn '+remaining+' phòng.');return {...n,remaining};});

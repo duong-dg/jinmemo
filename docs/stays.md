@@ -10,6 +10,12 @@ Lịch giá cho phép áp dụng cùng lúc nhiều phòng theo khoảng ngày v
 
 Voucher phòng độc lập với voucher vé: giảm phần trăm hoặc số tiền, giới hạn cơ sở, ngày đặt/ngày nhận, số đêm, số lượt và cộng dồn ưu đãi.
 
+## Dùng chung điểm đến với vé
+
+Trong Cơ sở & loại phòng → Thông tin cơ sở, chọn Điểm đến dùng chung từ cây điểm đến của Vé & tour. Tên Việt/Anh lấy từ danh sách chung; sửa bản dịch một lần tại Điểm đến. Địa chỉ khách sạn và Google Maps vẫn nhập riêng. Cơ sở cũ có thể giữ tên nhập trước hoặc chọn liên kết khi sửa; không tự đoán điểm đến theo tên giống nhau.
+
+Sau khi liên kết, tên điểm đến trên cơ sở và website theo danh sách mới nhất. Không sửa nội dung, địa chỉ hay giá/trạng thái của đơn đã lưu. Không lưu trữ được điểm đến còn cơ sở đang liên kết; chuyển điểm đến của cơ sở trước. Không chọn điểm đến hoặc cấp cha đã lưu trữ.
+
 ## So sánh giá và phòng trống theo kỳ nghỉ
 
 Trong trang chi tiết cơ sở, từng loại phòng hiện **tổng tiền cho toàn bộ ngày và số phòng đang chọn**, đã tính ưu đãi phòng. Có giá gốc gạch ngang khi được giảm. Chưa tính voucher phòng; nếu đã áp mã, thẻ ghi rõ Chưa áp voucher. Tổng sau voucher và giá từng đêm xem ở khung Lịch nghỉ của bạn.
