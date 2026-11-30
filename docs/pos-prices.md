@@ -8,4 +8,6 @@ Giá là số nguyên VND từ 0 đến 100.000.000 mỗi vé. Có thể thấp 
 
 Tổng giỏ, số tiền thu thủ công và số tiền gửi cổng thanh toán dùng giá thực bán. Đơn chốt lưu originalUnitPrice là giá theo lịch tại thời điểm bán, unitPrice là giá thực bán, số lượng và thành tiền. Thao tác có nhật ký pos.price-override kèm tài khoản tạo đơn. Không đổi bảng giá sản phẩm, giá vốn, số vé hay lịch bán; đơn cũ không được tính lại.
 
+Trong Đơn hàng → chi tiết đơn tại quầy, mục **Điều chỉnh giá tại quầy** đối chiếu giá niêm yết và thực bán theo nhóm khách, số lượng và tổng chênh lệch. Chỉ hiện khi đơn có giá được chỉnh; bấm để mở bảng. Giá lấy từ dữ liệu đã lưu lúc tạo đơn, không tra bảng giá mới. Đây là chênh lệch giá bán, không phải lợi nhuận sau giá vốn. Đơn cũ thiếu giá niêm yết đã lưu không bị suy đoán hoặc tính lại.
+
 Giá riêng được giữ khi tăng/giảm số lượng trong cùng dòng giỏ. Khi bỏ hết một nhóm, không gửi giá nhóm đó trong yêu cầu đặt; xóa dòng giỏ sẽ bỏ giá riêng của dòng. Trước khi chốt luôn kiểm tra tổng tiền mới và chỉ xác nhận đã thu khi đã thực nhận đủ tiền. Giỏ nhiều gói dùng cùng kiểm tra giá phía server và chống tạo trùng như trước.
