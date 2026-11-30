@@ -29,13 +29,13 @@ export class OrdersService {
   constructor(private readonly manualMethods:ManualMethods,private readonly stock:TicketStockService,private readonly db: DatabaseService,private readonly mail:MailService,private readonly inventory:InventoryService,private readonly vouchers:VouchersService,private readonly supply:SupplyService,private readonly shifts:ShiftsService) {}
   private async checkPosStaff(client:Pick<PoolClient,'query'>,staffId:string,counterId:string,permission:string){const result=await client.query('SELECT data FROM jinmemo_pos_users WHERE id=$1 FOR SHARE',[staffId]);const user=result.rows[0]?.data;if(!user||user.status!=='ACTIVE'||!user.counterIds.includes(counterId)||!user.permissions.includes(permission))throw new ForbiddenException('Quyền hoặc quầy được gán đã thay đổi. Đăng nhập lại để tiếp tục.');}
   async create(input: OrderInput,partnerId?:string,pos?:{counterId:string;adminId:string;staffId?:string},tx?:{client:PoolClient;silent?:boolean}) {
-    if(input.priceOverrides&&Object.keys(input.priceOverrides).length&&(!pos||pos.staffId))throw new ForbiddenException('Chỉ quản trị được chỉnh giá bán tại quầy.');
+    if(input.priceOverrides&&Object.keys(input.priceOverrides).length&&!pos)throw new ForbiddenException('Chỉ tại quầy mới được điều chỉnh giá bán.');
     if(input.voucherCode&&(partnerId||pos))throw new BadRequestException('Mã giảm giá chỉ dùng cho đơn web bán lẻ.');
     const requestHash = hash(JSON.stringify(pos?{pos,input}:partnerId?{partnerId,input}:input));
     const client = tx?.client || await this.db.pool.connect();
     try {
       if(!tx)await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
-      if(pos?.staffId)await this.checkPosStaff(client,pos.staffId,pos.counterId,'SELL');
+      if(pos?.staffId){await this.checkPosStaff(client,pos.staffId,pos.counterId,'SELL');if(input.priceOverrides&&Object.keys(input.priceOverrides).length)await this.checkPosStaff(client,pos.staffId,pos.counterId,'ADJUST_PRICE');}
       const prior = await client.query('SELECT id,code,request_hash FROM jinmemo_orders WHERE request_id=$1', [input.requestId]);
       if (prior.rowCount) {
         if (prior.rows[0].request_hash !== requestHash) throw new ConflictException('Yêu cầu này đã được dùng với nội dung khác.');

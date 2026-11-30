@@ -36,7 +36,7 @@ export class CartsService {
       const actor = context.actor!;
       if (!actor.permissions.includes('SELL')) throw new ForbiddenException('Bạn chưa được cấp quyền bán vé.');
       if (!input.counterId || actor.role !== 'ADMIN' && !actor.counterIds.includes(input.counterId)) throw new NotFoundException('Không tìm thấy quầy được cấp quyền.');
-      if (actor.role === 'STAFF') { const staff = (await client.query('SELECT data FROM jinmemo_pos_users WHERE id=$1 FOR SHARE', [actor.id])).rows[0]?.data; if (!staff || staff.status !== 'ACTIVE' || !staff.permissions.includes('SELL') || !staff.counterIds.includes(input.counterId)) throw new ForbiddenException('Quyền bán tại quầy đã thay đổi.'); }
+      if (actor.role === 'STAFF') { const staff = (await client.query('SELECT data FROM jinmemo_pos_users WHERE id=$1 FOR SHARE', [actor.id])).rows[0]?.data; if (!staff || staff.status !== 'ACTIVE' || !staff.permissions.includes('SELL') || !staff.counterIds.includes(input.counterId)) throw new ForbiddenException('Quyền bán tại quầy đã thay đổi.');if(input.items.some(line=>line.priceOverrides&&Object.keys(line.priceOverrides).length)&&!staff.permissions.includes('ADJUST_PRICE'))throw new ForbiddenException('Quyền điều chỉnh giá bán đã thay đổi.'); }
       const counter = (await client.query('SELECT data FROM jinmemo_counters WHERE id=$1 FOR SHARE', [input.counterId])).rows[0]?.data;
       if (counter?.status !== 'ACTIVE') throw new BadRequestException('Quầy chưa hoạt động.');
     }
@@ -54,7 +54,7 @@ export class CartsService {
     let total = 0, guests = 0;
     const identities = new Set<string>();
     for (const line of input.items) {
-      if(line.priceOverrides&&Object.keys(line.priceOverrides).length&&(context.channel!=='POS'||context.actor?.role!=='ADMIN'))throw new ForbiddenException('Chỉ quản trị được chỉnh giá bán tại quầy.');
+      if(line.priceOverrides&&Object.keys(line.priceOverrides).length&&(context.channel!=='POS'||context.actor?.role!=='ADMIN'&&!context.actor?.permissions.includes('ADJUST_PRICE')))throw new ForbiddenException('Bạn chưa được cấp quyền điều chỉnh giá bán tại quầy.');
       if (line.date < today) throw new BadRequestException('Ngày sử dụng đã qua.');
       const product = products.get(line.productId), identity = JSON.stringify([line.productId, line.variantId, line.date, line.slotId || '']);
       if (identities.has(identity)) throw new BadRequestException('Gộp số lượng các dòng cùng gói/ngày/giờ trước khi đặt.'); identities.add(identity);

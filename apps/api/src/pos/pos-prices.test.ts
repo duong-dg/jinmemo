@@ -6,7 +6,7 @@ import {newDb} from 'pg-mem';
 import {Test} from '@nestjs/testing';
 import {AppModule} from '../app.module';
 import {OrdersService} from '../orders/orders.service';
-test('only counter admins can quote and sell custom ticket prices, including multi-package carts',async()=>{
+test('custom ticket prices require explicit staff permission and are rechecked on revocation',async()=>{
  process.env.NODE_ENV='test';process.env.SEED_DEMO_DATA='true';process.env.PUBLIC_BASE_URL='https://pos-price.example.test';process.env.ADMIN_EMAIL='price-admin@example.test';process.env.ADMIN_PASSWORD='price-admin-fixture-password';
  const pool=new(newDb({noAstCoverageCheck:true}).adapters.createPg().Pool)(),module=await Test.createTestingModule({imports:[AppModule]}).overrideProvider('DB_POOL').useValue(pool).compile(),app=module.createNestApplication();app.setGlobalPrefix('api/v1');
  try{await app.listen(0,'127.0.0.1');const base=await app.getUrl()+'/api/v1';
@@ -21,11 +21,24 @@ test('only counter admins can quote and sell custom ticket prices, including mul
  const contact={name:'Fixture customer',phone:'0901234567',email:'customer@example.test',note:''},item={...selection,expectedTotal:1380000},keys=()=>({requestId:randomUUID(),accessKey:randomBytes(32).toString('hex')}),body={...keys(),items:[item],counterId:'main',contact,accepted:true};
  assert.equal((await call('/pos/carts',body,staffCookie)).status,403);
  assert.equal((await call('/orders',{...item,...keys(),contact,accepted:true})).status,403);
- await assert.rejects(()=>module.get(OrdersService).create({...item,...keys(),contact,accepted:true},'partner-fixture'),/Chỉ quản trị/);
+ await assert.rejects(()=>module.get(OrdersService).create({...item,...keys(),contact,accepted:true},'partner-fixture'),/Chỉ tại quầy/);
  assert.equal((await call('/carts',{...body,counterId:undefined})).status,403);
  response=await call('/admin/carts/pos',body,cookie);assert.equal(response.status,201,await response.clone().text());const created=await response.json();assert.ok(created.code);assert.equal((await(await call('/admin/carts/pos',body,cookie)).json()).code,created.code);
  const orders=(await pool.query('SELECT id,snapshot FROM jinmemo_orders')).rows;assert.equal(orders.length,1);assert.equal(orders[0].snapshot.total,1380000);assert.equal(orders[0].snapshot.lines[0].unitPrice,540000);assert.equal(orders[0].snapshot.lines[0].originalUnitPrice,600000);
  assert.equal((await pool.query("SELECT id FROM jinmemo_audit WHERE action='pos.price-override'")).rows.length,1);
  product.variants[0].prices.ADULT=700000;product.version++;assert.equal((await call('/admin/products',product,cookie)).status,201);assert.equal((await pool.query('SELECT snapshot FROM jinmemo_orders')).rows[0].snapshot.total,1380000);
+ const savedStaff=(await(await call('/admin/pos-users',undefined,cookie)).json()).data.find((u:any)=>u.id===staff.id);
+ response=await call('/admin/pos-users',{...savedStaff,permissions:['SELL','ADJUST_PRICE']},cookie);assert.equal(response.status,201);
+ let permitted=(await response.json()).data;
+ const authorizedCookie=(await call('/pos/login',{email:staff.email,password:staff.password})).headers.get('set-cookie')!.split(';')[0];
+ assert.equal((await call('/pos/quotes',selection,authorizedCookie)).status,201);
+ const staffBody={...body,...keys(),items:[{...item,date:'2099-06-02'}]};
+ response=await call('/pos/carts',staffBody,authorizedCookie);assert.equal(response.status,201,await response.clone().text());
+ const staffOrder=(await pool.query("SELECT o.snapshot FROM jinmemo_orders o JOIN jinmemo_pos_orders p ON p.order_id=o.id WHERE p.admin_id=$1",['pos-user:'+staff.id])).rows[0];assert.equal(staffOrder.snapshot.total,1380000);assert.equal(staffOrder.snapshot.lines[0].originalUnitPrice,700000);
+ // Revoke directly without deleting sessions to exercise the fresh server-side permission check.
+ await pool.query('UPDATE jinmemo_pos_users SET data=$1 WHERE id=$2',[JSON.stringify({...permitted,permissions:['SELL']}),staff.id]);
+ assert.equal((await call('/pos/quotes',selection,authorizedCookie)).status,403);
+ assert.equal((await call('/pos/carts',{...staffBody,...keys()},authorizedCookie)).status,403);
+ await assert.rejects(()=>module.get(OrdersService).create({...item,...keys(),contact,accepted:true},undefined,{counterId:'main',adminId:'pos-user:'+staff.id,staffId:staff.id}),/Quyền hoặc quầy/);
  }finally{await app.close();}
 });
