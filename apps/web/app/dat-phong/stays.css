@@ -14,3 +14,4 @@
 .stay-checkout-dialog :is(input,textarea,select){min-width:0;max-width:100%}
 .stay-checkout-summary>strong{overflow-wrap:anywhere}
 @media(max-width:760px){.stay-checkout-dialog{max-width:calc(100vw - 12px);max-height:calc(100dvh - 24px)}.stay-guest-fields input{font-size:16px}}
+.stay-calendar-download{margin:12px 0}.stay-calendar-download>button{display:inline-flex;align-items:center;justify-content:center;border:1px solid #bed4c5;border-radius:9px;background:#f3f8f4;padding:10px 14px;color:#28563c;font:inherit;font-size:14px;cursor:pointer}.stay-calendar-download>button:disabled{opacity:.6;cursor:wait}.stay-calendar-download>small{display:block;font-size:11px;line-height:1.7;color:#6b8072;margin-top:7px;max-width:450px}

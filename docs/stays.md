@@ -96,6 +96,14 @@ Mỗi lần mở và mỗi lần bấm nút in đều lấy trạng thái/dữ l
 
 Trong lúc mở hộp thoại in, bỏ query/hash khỏi URL trang và đặt tiêu đề file theo mã đơn để đầu/chân trang in của trình duyệt không chứa khóa truy cập. Sau khi in/hủy in hoặc đóng xem trước, khôi phục đường dẫn cũ khi người dùng còn ở trang đó. Nội dung in tách riêng khỏi trang admin/tra cứu. Đây là mẫu in bằng trình duyệt, chưa có PDF đính kèm email tự động.
 
+## Thêm lịch lưu trú trên điện thoại
+
+Trang tra cứu riêng có nút **Thêm lịch lưu trú** cho đơn đã xác nhận hoặc đang ở. Bấm nút để tải file .ics, rồi mở/import bằng ứng dụng lịch hỗ trợ định dạng này. Trước khi tạo file, hệ thống lấy xác nhận mới nhất bằng quyền tra cứu hiện tại; đơn hủy/hết hạn/chưa xác nhận hoặc không còn quyền bị chặn.
+
+Sự kiện kéo dài từ giờ nhận phòng đến giờ trả phòng, lưu mốc UTC tương ứng giờ Việt Nam để ứng dụng lịch tự hiển thị theo múi giờ thiết bị. Nội dung có tên, địa chỉ, loại phòng, mã đơn và mã khách sạn khi có; không có email, điện thoại, ghi chú nội bộ, giá vốn, khóa tra cứu hay liên kết cấp quyền. Hỗ trợ nhãn Việt/Anh theo trang tra cứu.
+
+Đây là file tải về, không kết nối tài khoản lịch và không tự tạo nhắc báo. Lịch đã lưu không tự đồng bộ khi đổi hoặc hủy đơn; khách cần kiểm tra trạng thái, xóa/cập nhật sự kiện trong ứng dụng lịch nếu cần. Tải lịch không ghi thu hoặc thay đổi đặt phòng.
+
 ## Theo dõi nhận / trả phòng
 
 Đầu trang **Booking phòng → Đơn đặt phòng** có ngày theo dõi, nút Hôm nay/Ngày mai và bộ lọc cơ sở (kể cả cơ sở lưu trữ còn lịch sử đơn). Các ô số đếm là **số đơn**, tính trên toàn bộ dữ liệu của cơ sở đã chọn, độc lập với tìm kiếm, trạng thái và trang danh sách bên dưới. Bấm một ô sẽ chọn nhóm công việc và xóa bộ lọc tìm kiếm/trạng thái cũ.
