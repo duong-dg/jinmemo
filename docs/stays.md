@@ -50,6 +50,16 @@ Tiếp nhận, xác nhận phòng và thanh toán là ba việc riêng. Chỉ nh
 
 Email đi qua hàng đợi SMTP; thất bại thử lại tối đa 5 lần. Chi tiết đơn có lịch sử và gửi lại. Link khách chứa khóa riêng, không chia sẻ công khai. Tắt phân hệ không chặn tra cứu hoặc xử lý khoản tiền đã phát sinh.
 
+## Tạo đặt phòng thủ công trong admin
+
+Trong Booking phòng → Đơn đặt phòng, bấm **Tạo đặt phòng**. Chọn cơ sở đang xuất bản, loại phòng, ngày nhận/trả, số phòng và số khách. Có thể chọn ngôn ngữ email Việt/Anh và voucher phòng. Bấm **Kiểm tra giá & phòng trống**, rồi điền người đặt, email, điện thoại, yêu cầu và phương thức thanh toán đang bật. Đổi lịch, loại phòng, số khách hoặc voucher sẽ yêu cầu báo giá lại.
+
+Tạo thành công nhận mã JH và danh sách lọc theo mã mới. Đơn ở trạng thái Chờ xác nhận; email tiếp nhận qua cùng hàng đợi SMTP như website. Mở Xử lý để nhập mã khách sạn/hướng dẫn và chuyển Đã xác nhận, hệ thống mới xếp email xác nhận phòng. Ghi thu tiền và in phiếu dùng các nút hiện có. Chọn tiền mặt hoặc chuyển khoản khi tạo không tự ghi nhận đã trả tiền.
+
+Admin dùng cùng bảng giá, sức chứa, lịch khóa, voucher và kiểm tra tồn mọi đêm như website. Booking phải đang bật; bản này không tạo phòng ngoài tồn hay đổi giá khách sạn tùy ý. Đơn ghi nhật ký người tạo; không ảnh hưởng các đơn đã có. Nhân viên POS/CTV không được truy cập endpoint tạo booking admin.
+
+Khi lỗi mạng/chưa rõ kết quả, giữ form và dùng Kiểm tra yêu cầu vừa gửi để gửi đúng mã yêu cầu, không tạo thêm. Form bị khóa sửa cho đến khi biết kết quả; không tải lại hoặc rời trang lúc chưa rõ đơn đã được tạo chưa. Nếu đã rời trang, kiểm tra danh sách đơn trước khi tạo lại. Yêu cầu cũ chỉ được phát lại trong cùng nguồn admin/người tạo, không dùng để tạo lại từ website.
+
 ## Mã xác nhận khách sạn và hướng dẫn nhận phòng
 
 Mở **Đơn đặt phòng → Xử lý → Xác nhận của khách sạn**. Nhập **Mã xác nhận khách sạn** khi đối tác có mã riêng (tùy chọn), hướng dẫn nhận phòng Việt/Anh, rồi chọn trạng thái Đã xác nhận và lưu. Ghi chú nội bộ có ô riêng; không nhập thông tin muốn gửi khách vào ô này.

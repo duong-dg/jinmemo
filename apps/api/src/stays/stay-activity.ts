@@ -1,4 +1,5 @@
 export const stayActivityLabels:Record<string,string>={
+ 'stay.booking.create':'Tạo đặt phòng thủ công',
  'stay.booking.update':'Cập nhật đơn (nhật ký cũ)',
  'stay.booking.status.CONFIRMED':'Xác nhận phòng',
  'stay.booking.status.CHECKED_IN':'Ghi nhận khách đã nhận phòng',
