@@ -38,6 +38,12 @@ Sửa riêng ghi chú nội bộ không gửi email khách. Lưu hoàn toàn gi�
 
 Không tự sao chép mã cũ từ ghi chú nội bộ sang ô khách nhìn thấy. Nếu trước đây nhập mã trong ghi chú, bạn cần kiểm tra và điền lại vào ô riêng. Yêu cầu từ bản giao diện cũ không có các ô mới sẽ giữ dữ liệu mới đã lưu. Mã xác nhận không tự ghi nhận thu tiền, đổi giá hay thay trạng thái thanh toán.
 
+## Tra cứu riêng và đổi đơn
+
+Trang tra cứu kiểm tra định dạng mã JH và khóa/link riêng trước khi khôi phục thông tin từ trình duyệt. Link riêng bị thiếu hoặc sai khóa không tự chuyển sang đơn khác đã lưu trong phiên thanh toán. Kết quả tra cứu được gắn với cả mã đơn và thông tin xác thực, không chỉ mã đơn.
+
+Khi đổi link hoặc thông tin tra cứu, bỏ kết quả cũ trong lúc tải. Nếu server từ chối quyền hoặc không còn tìm được đơn, ẩn thông tin đơn, nút in và phần thanh toán cũ. Lỗi mạng tạm thời vẫn báo để khách thử lại. Form tra cứu nhận mã viết thường, chuẩn hóa mã/email trước khi gửi. Các thay đổi này không sửa đơn hoặc trạng thái thanh toán.
+
 ## Nhật ký xử lý đơn phòng
 
 Mở **Đơn đặt phòng → Xử lý → Nhật ký xử lý**. Bảng có thời gian theo Việt Nam, thao tác và email quản trị viên; giao dịch tự động hiện tên cổng thanh toán. Dùng Mới hơn / Cũ hơn để xem 20 thao tác mỗi trang, hoặc Làm mới nhật ký để lấy dữ liệu hiện tại. Chỉ tải khi mở mục này, không tải toàn bộ lịch sử cùng danh sách đơn.
