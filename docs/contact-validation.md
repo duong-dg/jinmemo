@@ -1,6 +1,6 @@
 # Kiểm tra thông tin liên hệ
 
-Các form đặt vé, giỏ chung, xe, quà và phòng dùng ô số điện thoại có mã quốc gia. Việt Nam +84 được chọn mặc định; nhận số nội địa như 0901234567, số quốc tế có dấu + hoặc tiền tố 00. Khi dán số quốc tế hợp lệ, ô mã nước tự cập nhật. Chọn quốc gia khác để nhập số nội địa của nước đó. Chấp nhận cả số bàn theo quy hoạch số, không bắt buộc điện thoại di động.
+Các form đặt vé, giỏ chung, xe, quà và phòng dùng ô số điện thoại có mã quốc gia. Việt Nam +84 được chọn mặc định; nhận số nội địa như 0901234567, số quốc tế có dấu + hoặc tiền tố 00. Khi dán số quốc tế hợp lệ, ô mã nước tự cập nhật. Bấm mã nước để tìm theo tên Việt/Anh, tên không dấu, mã ISO (VN, US…) hoặc đầu số (+84, 84…). Danh sách hỗ trợ phím lên/xuống và Enter; Escape đóng bảng chọn. Bảng chọn mở riêng để không bị cắt bởi form thanh toán, đóng bảng chọn không đóng form đang nhập. Chọn quốc gia khác để nhập số nội địa của nước đó. Chấp nhận cả số bàn theo quy hoạch số, không bắt buộc điện thoại di động.
 
 Giao diện kiểm tra bằng libphonenumber-js với metadata max và gửi số hợp lệ dưới dạng quốc tế E.164. API kiểm tra lại độc lập; API vẫn nhận số Việt Nam dạng nội địa để tương thích khách hiện tại. Không viết lại số hoặc dữ liệu của đơn đã lưu. Khi số chưa hợp lệ, hiện lỗi dưới ô và không gửi form.
 
