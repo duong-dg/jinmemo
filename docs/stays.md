@@ -20,6 +20,12 @@ Sau khi liên kết, tên điểm đến trên cơ sở và website theo danh s�
 
 Trang danh sách lưu trú chỉ gọi API tìm phòng khi bấm Tìm phòng hoặc nhấn Enter trong form. Vừa mở trang hiển thị danh mục và giá cơ bản, không tự truy vấn tồn phòng. Sửa tên, ngày hoặc số khách chưa gửi truy vấn; kết quả và link Xem phòng vẫn dùng bộ lọc đã tìm, có nhắc bấm tìm khi đang sửa bộ lọc. Bấm tìm lại với cùng lựa chọn sẽ kiểm tra lại tồn; Thử lại dùng yêu cầu tìm trước đó. Trong trang chi tiết, giá/tồn từng loại phòng vẫn kiểm tra khi thay đổi lịch để tránh đặt nhầm.
 
+## Giữ bộ lọc tìm phòng trên URL
+
+Sau khi bấm Tìm phòng, URL lưu các bộ lọc công khai: tên/điểm đến đang tìm, ngày nhận/trả, số phòng và số khách. Quay lại danh sách hoặc mở link sẽ điền lại form; bấm Tìm phòng để kiểm tra giá và tồn hiện tại. Không lưu giá cũ hay tự tạo giữ chỗ. Chữ đang gõ nhưng chưa bấm tìm không thay URL.
+
+Link không kèm email, số điện thoại hoặc khóa tra cứu. Giá trị URL không hợp lệ được chuẩn hóa theo giới hạn form, ngày đã qua chuyển về ngày hợp lệ. Chỉ có bộ lọc được nhận diện mới điền vào form.
+
 ## So sánh giá và phòng trống theo kỳ nghỉ
 
 Trong trang chi tiết cơ sở, từng loại phòng hiện **tổng tiền cho toàn bộ ngày và số phòng đang chọn**, đã tính ưu đãi phòng. Có giá gốc gạch ngang khi được giảm. Chưa tính voucher phòng; nếu đã áp mã, thẻ ghi rõ Chưa áp voucher. Tổng sau voucher và giá từng đêm xem ở khung Lịch nghỉ của bạn.
