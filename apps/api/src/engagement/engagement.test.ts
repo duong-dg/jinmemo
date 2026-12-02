@@ -15,5 +15,21 @@ test('only private paid booking holders can post once; moderation, refunds and r
  const listPath='/admin/engagement/reviews';const first=await(await call(listPath,undefined,cookie)).json(),second=await(await call(listPath+'?page=2',undefined,cookie)).json();assert.equal(first.total,205);assert.equal(first.pendingCount,205);assert.equal(first.data.length,20);assert.equal(second.data.length,20);assert.ok(first.data.every((r:any)=>!second.data.some((s:any)=>s.id===r.id)));assert.equal((await(await call(listPath+'?page=999',undefined,cookie)).json()).page,11);
  const last=await(await call(listPath+'?page=11',undefined,cookie)).json();assert.equal(last.data.length,5);assert.equal((await(await call(listPath+'?status=ALL',undefined,cookie)).json()).total,206);
  const search=await(await call(listPath+'?q='+encodeURIComponent('100%_special'),undefined,cookie)).json();assert.equal(search.total,1);assert.equal(search.data[0].display_name,'Guest 100%_special');assert.equal((await(await call(listPath+'?q=JMLIST24',undefined,cookie)).json()).total,1);assert.equal((await(await call(listPath+'?productId=missing',undefined,cookie)).json()).total,0);assert.equal((await(await call(listPath+'?status=APPROVED',undefined,cookie)).json()).total,1);assert.equal((await call(listPath+'?page=-1',undefined,cookie)).status,400);assert.equal((await call(listPath+'?status=INVALID',undefined,cookie)).status,400);
+
+ // Public pagination exposes only approved reviews backed by eligible paid orders.
+ const publicCandidates=(await pool.query("SELECT r.id,r.order_id FROM jinmemo_product_reviews r JOIN jinmemo_orders o ON o.id=r.order_id WHERE strpos(o.code,'JMLIST')=1 ORDER BY o.code LIMIT 25")).rows;
+ for(const row of publicCandidates){await pool.query("UPDATE jinmemo_orders SET payment_status='PAID',booking_status='CONFIRMED' WHERE id=$1",[row.order_id]);await pool.query("UPDATE jinmemo_product_reviews SET status='APPROVED' WHERE id=$1",[row.id]);}
+ const publicFirst=await(await call(publicPath)).json(),publicSecond=await(await call(publicPath+'?page=2')).json();
+ assert.equal(publicFirst.count,25);assert.equal(publicFirst.average,5);assert.equal(publicFirst.pages,2);assert.equal(publicFirst.page,1);assert.equal(publicFirst.data.length,20);assert.equal(publicSecond.data.length,5);assert.equal(publicSecond.page,2);
+ assert.ok(publicFirst.data.every((row:any)=>!publicSecond.data.some((other:any)=>other.id===row.id)));
+ assert.equal(new Set([...publicFirst.data,...publicSecond.data].map((row:any)=>row.id)).size,25);
+ assert.equal((await(await call(publicPath+'?page=999')).json()).page,2);
+ for(const row of [...publicFirst.data,...publicSecond.data]){assert.deepEqual(Object.keys(row).sort(),['comment','created_at','display_name','id','locale','rating']);}
+ for(const invalid of ['0','-1','1.5','nope','100001'])assert.equal((await call(publicPath+'?page='+invalid)).status,400);
+ assert.equal((await call(publicPath+'?page=1&limit=500')).status,400);
+ assert.equal((await call(publicPath)).headers.get('cache-control'),'no-store');
+ assert.deepEqual((await(await call('/engagement/products/missing/reviews?page=2')).json()).data,[]);
+ product.status='DRAFT';await pool.query('UPDATE jinmemo_products SET data=$1 WHERE id=$2',[JSON.stringify(product),product.id]);
+ const hidden=await(await call(publicPath+'?page=2')).json();assert.equal(hidden.count,0);assert.deepEqual(hidden.data,[]);
  }finally{await app.close();}
 });
