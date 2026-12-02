@@ -23,7 +23,7 @@ Bấm trái tim ở thẻ hoặc chi tiết vé. Xem tại **Vé yêu thích** t
 
 ## Báo cáo
 
-Bán hàng → Báo cáo doanh thu → **Vé / gói bán tốt**. Dùng bộ lọc ngày tạo đơn / kênh / quầy hiện có, xếp theo số vé, giá trị đơn đã thanh toán hoặc lợi nhuận gộp. CSV gồm phần báo cáo mới.
+Bán hàng → Báo cáo doanh thu → **Vé / gói bán tốt**. Dùng bộ lọc ngày tạo đơn / kênh / quầy hiện có, xếp theo số vé, giá trị đơn đã thanh toán hoặc lợi nhuận gộp. CSV gồm phần báo cáo mới và số vé người cao tuổi. Bảng bán tốt có chế độ từng gói / gộp theo sản phẩm, tìm không dấu và lọc thiếu / đủ vốn. Khi gộp sản phẩm, nếu có bất kỳ gói nào thiếu vốn thì lợi nhuận sản phẩm để trống. Các tổng ngay trên bảng và nút Tải bảng đang xem chỉ tính dòng đang lọc; CSV toàn báo cáo vẫn chứa tất cả gói trong kỳ.
 
 Chỉ tính đơn vé CONFIRMED + PAID, bỏ xe dạng sản phẩm cũ, đơn hủy, chưa thu, công nợ và đơn có ghi hoàn tiền. Tính trên giá thực bán đã lưu trong snapshot, không lấy bảng giá hiện tại. Vốn lấy từ phân bổ nguồn vé chưa bị giải phóng; nếu còn đơn thiếu đủ số lượng phân bổ thì lợi nhuận để trống (Chưa đủ giá vốn), không coi vốn thiếu là 0. Lợi nhuận gộp chưa trừ phí thanh toán hoặc chi phí vận hành. Đơn lưu trữ vẫn thuộc báo cáo lịch sử khi đủ điều kiện tài chính.
 

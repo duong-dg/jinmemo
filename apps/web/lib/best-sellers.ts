@@ -1,0 +1,14 @@
+export type BestSeller={productId:string;variantId:string;productName:string;variantName:string;orders:number;quantity:number;adults:number;children:number;seniors?:number;revenue:number;recordedCost:number;missingCostOrders:number;grossProfit:number|null};
+export function bestSellerView(rows:BestSeller[],{group='package',query='',cost='all',sort='quantity'}:{group?:string;query?:string;cost?:string;sort?:string}={}){
+ let list=rows.map(row=>({...row}));
+ if(group==='product'){
+  const groups=new Map<string,BestSeller&{packages:number}>();
+  for(const row of list){const prior=groups.get(row.productId);if(!prior){groups.set(row.productId,{...row,variantId:'',packages:1});continue;}prior.packages++;for(const field of ['orders','quantity','adults','children','revenue','recordedCost','missingCostOrders'] as const)prior[field]+=row[field];prior.seniors=(prior.seniors||0)+(row.seniors||0);prior.grossProfit=prior.grossProfit===null||row.grossProfit===null?null:prior.grossProfit+row.grossProfit;}
+  list=[...groups.values()].map(({packages,...row})=>({...row,variantName:packages+' gói'}));
+ }
+ const fold=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase(),words=fold(query).trim().split(/\s+/).filter(Boolean);
+ list=list.filter(row=>words.every(word=>fold(row.productName+' '+row.variantName).includes(word))&&(cost==='missing'?row.grossProfit===null:cost==='complete'?row.grossProfit!==null:true));
+ return list.sort((a,b)=>{if(sort==='revenue')return b.revenue-a.revenue||b.quantity-a.quantity;if(sort==='profit')return a.grossProfit===null?(b.grossProfit===null?0:1):b.grossProfit===null?-1:b.grossProfit-a.grossProfit;return b.quantity-a.quantity||b.revenue-a.revenue;});
+}
+export function bestSellerSummary(rows:BestSeller[]){return rows.reduce((sum,row)=>({orders:sum.orders+row.orders,quantity:sum.quantity+row.quantity,revenue:sum.revenue+row.revenue,recordedCost:sum.recordedCost+row.recordedCost,missingCostOrders:sum.missingCostOrders+row.missingCostOrders,grossProfit:sum.grossProfit===null||row.grossProfit===null?null:sum.grossProfit+row.grossProfit}),{orders:0,quantity:0,revenue:0,recordedCost:0,missingCostOrders:0,grossProfit:0 as number|null});}
+export function bestSellerCsv(rows:BestSeller[],scope:string){const cell=(value:unknown)=>{let text=String(value??'');if(/^[\s]*[=+@-]|^[\t\r\n]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};const lines:unknown[][]=[['Vé / gói bán tốt',scope],['Vé','Gói','Đơn','Số vé','Người lớn','Trẻ em','Người cao tuổi','Giá trị đơn đã thu','Vốn đã ghi','Đơn thiếu vốn','Lợi nhuận gộp'],...rows.map(row=>[row.productName,row.variantName,row.orders,row.quantity,row.adults,row.children,row.seniors||0,row.revenue,row.recordedCost,row.missingCostOrders,row.grossProfit??'Chưa đủ giá vốn'])];return '\uFEFF'+lines.map(row=>row.map(cell).join(',')).join('\r\n');}
