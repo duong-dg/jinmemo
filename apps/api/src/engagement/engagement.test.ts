@@ -29,6 +29,23 @@ test('only private paid booking holders can post once; moderation, refunds and r
  assert.equal((await call(publicPath+'?page=1&limit=500')).status,400);
  assert.equal((await call(publicPath)).headers.get('cache-control'),'no-store');
  assert.deepEqual((await(await call('/engagement/products/missing/reviews?page=2')).json()).data,[]);
+
+ // Rating filters are intersected with status, product and text before pagination.
+ const lowCandidates=(await pool.query("SELECT r.id,o.code FROM jinmemo_product_reviews r JOIN jinmemo_orders o ON o.id=r.order_id WHERE r.status='PENDING' ORDER BY o.code LIMIT 3")).rows;
+ for(let i=0;i<lowCandidates.length;i++)await pool.query('UPDATE jinmemo_product_reviews SET rating=$1 WHERE id=$2',[i+1,lowCandidates[i].id]);
+ assert.equal((await call(listPath+'?rating=LOW')).status,401);
+ const low=await(await call(listPath+'?rating=LOW&sort=LOWEST',undefined,cookie)).json();
+ assert.equal(low.total,2);assert.equal(low.pendingCount,180);assert.deepEqual(low.data.map((row:any)=>row.rating),[1,2]);
+ assert.equal((await(await call(listPath+'?rating=1',undefined,cookie)).json()).total,1);
+ assert.equal((await(await call(listPath+'?rating=LOW&status=APPROVED',undefined,cookie)).json()).total,0);
+ assert.equal((await(await call(listPath+'?rating=LOW&productId=missing',undefined,cookie)).json()).total,0);
+ assert.equal((await(await call(listPath+'?rating=LOW&q='+lowCandidates[1].code,undefined,cookie)).json()).data[0].rating,2);
+ assert.equal((await(await call(listPath+'?rating=LOW&page=999',undefined,cookie)).json()).page,1);
+ const oldest=await(await call(listPath+'?status=ALL&sort=OLDEST',undefined,cookie)).json(),lowest=await(await call(listPath+'?status=ALL&sort=LOWEST',undefined,cookie)).json();
+ assert.ok(oldest.data.every((row:any,index:number,all:any[])=>!index||new Date(row.created_at).getTime()>=new Date(all[index-1].created_at).getTime()));
+ assert.deepEqual(lowest.data.slice(0,3).map((row:any)=>row.rating),[1,2,3]);
+ for(const query of ['rating=0','rating=6','rating=1.5','rating=LOWEST','sort=rating','sort=LOWEST%3BDROP'])assert.equal((await call(listPath+'?'+query,undefined,cookie)).status,400);
+ assert.equal((await call(publicPath+'?rating=LOW')).status,400,'admin filters do not change public review selection');
  product.status='DRAFT';await pool.query('UPDATE jinmemo_products SET data=$1 WHERE id=$2',[JSON.stringify(product),product.id]);
  const hidden=await(await call(publicPath+'?page=2')).json();assert.equal(hidden.count,0);assert.deepEqual(hidden.data,[]);
  }finally{await app.close();}

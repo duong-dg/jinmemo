@@ -5,7 +5,7 @@
 Vé & tour → **Gợi ý xe & đánh giá**:
 
 - Chọn sản phẩm vé rồi tích tối đa 6 tuyến, bật hiển thị và lưu riêng. Giá, tên xe và hình lấy từ bảng tuyến hiện tại. Tuyến bị xóa, tắt dịch vụ hoặc mất giá tự ẩn; khách sang trang đặt xe để chọn ngày giờ và kiểm tra giá cuối. Không tự thêm xe hoặc áp dụng giảm giá combo.
-- Tab Đánh giá có danh sách chờ duyệt / đã công khai / đã ẩn. Admin được duyệt hoặc ẩn, không sửa sao hay nội dung của khách. Mỗi thao tác ghi audit và kiểm tra phiên bản. Danh sách có tìm theo mã đơn / tên khách, lọc vé và trạng thái, phân trang 20 dòng; tổng chờ duyệt tính trên toàn bộ dữ liệu. Không giới hạn truy cập ở 200 đánh giá gần đây.
+- Tab Đánh giá có danh sách chờ duyệt / đã công khai / đã ẩn. Admin được duyệt hoặc ẩn, không sửa sao hay nội dung của khách. Mỗi thao tác ghi audit và kiểm tra phiên bản. Danh sách có tìm theo mã đơn / tên khách, lọc vé và trạng thái, phân trang 20 dòng; tổng chờ duyệt tính trên toàn bộ dữ liệu. Có lọc từng số sao hoặc nhóm 1–2 sao, kết hợp trạng thái / vé / từ khóa. Sắp xếp mới nhất (ưu tiên chờ duyệt), cũ nhất hoặc số sao thấp trước; đổi bộ lọc trở về trang đầu. Nút Đặt lại bộ lọc trở về danh sách chờ duyệt mặc định. Nhãn 1–2 sao được nhấn màu để nhận biết, không tự từ chối hay thay đổi nội dung / điểm của khách. Không giới hạn truy cập ở 200 đánh giá gần đây.
 
 Có thể mở **Lấy gợi ý từ vé khác**, chọn vé làm mẫu và xem số tuyến còn hợp lệ trước khi lấy. Thao tác chỉ điền vào bản đang chỉnh, không ghi ngay, không sao chép phiên bản của vé nguồn và không đổi giá tuyến. Bấm **Lưu gợi ý xe** để cập nhật cho vé đích. Nếu đang sửa dở sẽ có xác nhận trước khi thay bằng mẫu. **Bỏ thay đổi chưa lưu** trở về cấu hình đã tải. Tìm tuyến hỗ trợ không dấu, nhiều từ theo thứ tự bất kỳ và lọc Chỉ tuyến đã chọn.
 
