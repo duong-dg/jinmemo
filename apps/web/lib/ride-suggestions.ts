@@ -1,0 +1,5 @@
+import type {RideLink} from './content-api';
+import {areaSearchText} from './ride-area-search';
+export type RideSuggestion={product_id:string;version:number;data:{rideIds:string[];enabled:boolean}};
+export function copyRideSuggestion(source:RideSuggestion['data'],rides:Pick<RideLink,'id'>[]){const current=new Set(rides.map(ride=>ride.id)),unique=[...new Set(source.rideIds)],rideIds=unique.filter(id=>current.has(id)).slice(0,6);return {rideIds,enabled:source.enabled&&rideIds.length>0,skippedIds:unique.filter(id=>!rideIds.includes(id))};}
+export function searchRideSuggestions(rides:RideLink[],query:string,selectedIds:string[]=[],selectedOnly=false){const words=areaSearchText(query).split(' ').filter(Boolean),selected=new Set(selectedIds);return rides.filter(ride=>{if(selectedOnly&&!selected.has(ride.id))return false;const value=areaSearchText([ride.fromName,ride.toName,ride.vehicleName,ride.mode==='PRIVATE'?'xe riêng private':'xe ghép shared',ride.shareSize||''].join(' '));return words.every(word=>value.includes(word));});}
