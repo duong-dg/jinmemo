@@ -17,7 +17,7 @@ const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function parse<T>(schema:z.ZodType<T>,body:unknown){const value=schema.safeParse(body);if(!value.success)throw new BadRequestException('Kiểm tra thông tin và liên kết riêng trong email của đơn hàng.');return value.data;}
 // A refund recorded against the order, its cart or the combined checkout invalidates eligibility.
-const eligibilityJoins=" LEFT JOIN jinmemo_order_archives a ON a.order_id=o.id LEFT JOIN jinmemo_cart_orders co ON co.order_id=o.id LEFT JOIN jinmemo_checkout_members cm ON cm.entity_id=co.cart_id AND cm.kind='cartId' LEFT JOIN jinmemo_refunds rf ON (rf.root_kind='ORDER' AND rf.root_id=o.id) OR (rf.root_kind='CART' AND rf.root_id=co.cart_id) OR (rf.root_kind='BUNDLE' AND rf.root_id=cm.bundle_id) ";
+const eligibilityJoins=" LEFT JOIN jinmemo_order_archives a ON a.order_id=o.id LEFT JOIN jinmemo_cart_orders co ON co.order_id=o.id LEFT JOIN jinmemo_checkout_members cm ON cm.entity_id=co.cart_id AND cm.kind='cartId' LEFT JOIN jinmemo_refunds rf ON (rf.root_kind='ORDER' AND rf.root_id=o.id) OR (rf.root_kind='CART' AND rf.root_id=co.cart_id) OR (rf.root_kind='BUNDLE' AND rf.root_id=cm.bundle_id::text) ";
 const paidConditions="o.booking_status='CONFIRMED' AND o.payment_status='PAID' AND a.order_id IS NULL AND rf.id IS NULL";
 
 @Injectable()export class EngagementService{
