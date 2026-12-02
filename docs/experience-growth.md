@@ -5,11 +5,11 @@
 Vé & tour → **Gợi ý xe & đánh giá**:
 
 - Chọn sản phẩm vé rồi tích tối đa 6 tuyến, bật hiển thị và lưu riêng. Giá, tên xe và hình lấy từ bảng tuyến hiện tại. Tuyến bị xóa, tắt dịch vụ hoặc mất giá tự ẩn; khách sang trang đặt xe để chọn ngày giờ và kiểm tra giá cuối. Không tự thêm xe hoặc áp dụng giảm giá combo.
-- Tab Đánh giá có danh sách chờ duyệt / đã công khai / đã ẩn. Admin được duyệt hoặc ẩn, không sửa sao hay nội dung của khách. Mỗi thao tác ghi audit và kiểm tra phiên bản. Tối đa 200 dòng, ưu tiên chờ duyệt.
+- Tab Đánh giá có danh sách chờ duyệt / đã công khai / đã ẩn. Admin được duyệt hoặc ẩn, không sửa sao hay nội dung của khách. Mỗi thao tác ghi audit và kiểm tra phiên bản. Danh sách có tìm theo mã đơn / tên khách, lọc vé và trạng thái, phân trang 20 dòng; tổng chờ duyệt tính trên toàn bộ dữ liệu. Không giới hạn truy cập ở 200 đánh giá gần đây.
 
 ## Đánh giá khách đã mua
 
-Mở liên kết riêng trong email đơn vé, vào tra cứu đơn hoặc giỏ vé đã đặt. Khi đã thanh toán PAID, xác nhận CONFIRMED, tới ngày sử dụng và chưa hủy / lưu trữ / ghi hoàn tiền, có nút Viết đánh giá. Mã đơn hay email riêng lẻ không cấp quyền đánh giá; công nợ CTV chưa được tính là đã thanh toán.
+Mở liên kết riêng trong email đơn vé, vào tra cứu đơn, giỏ vé đã đặt hoặc trang nhận vé từ CTV. Khi đã thanh toán PAID, xác nhận CONFIRMED, tới ngày sử dụng và chưa hủy / lưu trữ / ghi hoàn tiền, có nút Viết đánh giá. Mã đơn hay email riêng lẻ không cấp quyền đánh giá; công nợ CTV chưa được tính là đã thanh toán.
 
 Một phần đơn / gói vé chỉ có một đánh giá. Gửi lại cùng nội dung không tạo bản trùng, gửi nội dung khác bị từ chối. Đánh giá mới luôn chờ duyệt. Công khai chỉ có tên hiển thị khách tự điền, số sao, nội dung, ngôn ngữ và ngày gửi, không có mã đơn, mã QR, email, điện thoại hay khóa tra cứu. Admin cần từ chối nội dung khách tự ghi thông tin cá nhân. Trang vé hiện 20 đánh giá mới nhất đã duyệt; số lượng và điểm trung bình tính trên tất cả đánh giá còn hợp lệ.
 
