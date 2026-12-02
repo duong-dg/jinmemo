@@ -48,3 +48,5 @@ html{scrollbar-gutter:stable}
 .time-picker-controls select { width: 100%; min-width: 0; }
 
 .date-picker[data-align="end"]>.date-popover{left:auto;right:0}
+/* Shared SVG icons keep their geometry and baseline across Safari and other fonts. */
+.ui-icon{overflow:visible;pointer-events:none;line-height:1}.logo>.ui-icon{margin-left:4px;vertical-align:-2px!important}.logo i{display:inline-flex;align-items:center;vertical-align:middle}.round-arrow{display:grid;place-items:center;line-height:1}.button:has(>.ui-icon){display:inline-flex;align-items:center;justify-content:center;gap:10px}.card .place .ui-icon,.card-mobile-location .ui-icon,.destination-card-location .ui-icon{margin-right:2px}

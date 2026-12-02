@@ -1,4 +1,5 @@
 'use client';
+import {UiIcon} from './ui-icon';
 import {useState} from 'react';
 import Link from 'next/link';
 import {useFavorites,clearFavorites,savedTicketRows} from '../../lib/favorites';
@@ -14,7 +15,7 @@ export function FavoriteTickets({products,unavailable=false}:{products:Product[]
  function clear(){if(!window.confirm(en?'Remove all saved tickets on this browser?':'Bỏ lưu tất cả vé trên trình duyệt này?'))return;setError(!clearFavorites());}
  return <section className="favorite-list">
  <p className="muted">{en?'Saved on this browser. Prices and availability are checked again when you book.':'Lưu trên trình duyệt này. Giá và lịch bán được kiểm tra lại khi đặt vé.'}</p>
- <div className="favorites-heading"><strong>{ids.length} {en?'saved tickets':'vé đã lưu'}</strong><div><Link className="outline-button" href={browse}>{en?'Browse tickets':'Chọn thêm vé'} ↗</Link>{ids.length>0&&<button type="button" className="favorites-clear" onClick={clear}>{en?'Remove all':'Bỏ lưu tất cả'}</button>}</div></div>
+ <div className="favorites-heading"><strong>{ids.length} {en?'saved tickets':'vé đã lưu'}</strong><div><Link className="outline-button" href={browse}>{en?'Browse tickets':'Chọn thêm vé'} <UiIcon size={16}/></Link>{ids.length>0&&<button type="button" className="favorites-clear" onClick={clear}>{en?'Remove all':'Bỏ lưu tất cả'}</button>}</div></div>
  {error&&<p className="notice" role="alert">{en?'Unable to update saved tickets on this device.':'Chưa cập nhật được vé đã lưu trên thiết bị này.'}</p>}
  {unavailable?<div className="notice" role="status"><p>{en?'Ticket information could not be loaded. Your saved list is unchanged. Please try again.':'Chưa tải được thông tin vé. Danh sách đã lưu vẫn được giữ nguyên. Vui lòng thử lại.'}</p><a className="outline-button" href={localizedPath('/yeu-thich',locale)}>{en?'Try again':'Thử lại'}</a></div>:<>
  {available.length>0&&<div className="favorites-controls"><label>{en?'Find a saved ticket':'Tìm vé đã lưu'}<input type="search" value={query} maxLength={100} onChange={e=>setQuery(e.target.value)} placeholder={en?'Ticket, destination or category':'Tên vé, điểm đến hoặc loại vé'}/></label><label>{en?'Sort by':'Sắp xếp'}<select value={sort} onChange={e=>setSort(e.target.value)}><option value="saved">{en?'Recently saved':'Mới lưu trước'}</option><option value="price-asc">{en?'Price: low to high':'Giá tăng dần'}</option><option value="price-desc">{en?'Price: high to low':'Giá giảm dần'}</option></select></label></div>}
