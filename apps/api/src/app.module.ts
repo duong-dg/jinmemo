@@ -1,3 +1,4 @@
+import {HomeLayoutModule} from './content/home-layout.module';
 import {EngagementModule} from './engagement/engagement.module';
 import {StaysModule} from './stays/stays.module';
 import {FeaturesModule} from './content/features.module';
@@ -38,7 +39,7 @@ class HealthController {
   @Get() health() { return { status: 'ok', service: 'jinmemo-api', mode: process.env.NODE_ENV==='production'?'production':'development', brand:'JinMemo', version: '1.0.0' }; }
 }
 
-@Module({ imports: [EngagementModule,StaysModule,FeaturesModule,RefundsModule,GiftsModule,NotificationsModule,AreaSourceModule,RidesModule,TransportPlanningModule,ManualMethodsModule,TransportModule,BackupsModule,OverviewModule,ContactRequestsModule,PagesModule,WeatherModule,SiteSeoModule,CartsModule,TicketFilesModule,PaymentsModule,VouchersModule,SuppliersModule,DatabaseModule, CatalogModule, PricingModule, AdminModule, OrdersModule,PostsModule,PartnersModule,TranslationsModule,OperationsModule,PosModule], controllers: [HealthController] })
+@Module({ imports: [HomeLayoutModule,EngagementModule,StaysModule,FeaturesModule,RefundsModule,GiftsModule,NotificationsModule,AreaSourceModule,RidesModule,TransportPlanningModule,ManualMethodsModule,TransportModule,BackupsModule,OverviewModule,ContactRequestsModule,PagesModule,WeatherModule,SiteSeoModule,CartsModule,TicketFilesModule,PaymentsModule,VouchersModule,SuppliersModule,DatabaseModule, CatalogModule, PricingModule, AdminModule, OrdersModule,PostsModule,PartnersModule,TranslationsModule,OperationsModule,PosModule], controllers: [HealthController] })
 export class AppModule implements NestModule{
  configure(consumer:MiddlewareConsumer){consumer.apply(PrivateResponseMiddleware).forRoutes({path:'{*path}',method:RequestMethod.ALL});}
 }

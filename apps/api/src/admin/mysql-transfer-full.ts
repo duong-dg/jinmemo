@@ -3,7 +3,7 @@ import {randomUUID,createHash} from 'node:crypto';import {mkdtemp,open,rm} from 
 import {DatabaseService} from '../database/database.module';import {transferTables,mysqlIdentifier,mysqlType,mysqlValue,type TransferColumn} from './mysql-export';
 export const fullTransferTables=[...transferTables,...'settings admins pos_users audit mail_outbox stay_mail admin_notifications'.split(' ').map(t=>'jinmemo_'+t)];
 export const excludedTransferTables='weather_cache weather_usage migrations sessions admin_geo_cache admin_geo_usage admin_security admin_otp admin_login_limits admin_login_log pos_sessions gateway_attempts paypal_orders sepay_payloads partner_sessions partner_shares partner_share_actions order_mail_keys post_view_keys admin_notification_reads ride_payment_attempts'.split(' ').map(t=>'jinmemo_'+t);
-export const businessSettingIds=['gifts','transport-plan','features','site-seo','manual-payments'];
+export const businessSettingIds=['gifts','transport-plan','features','site-seo','home-layout','manual-payments'];
 const credentialNames=new Set('password passwordhash secret smtppassword smtppasswordencrypted token tokenhash accesstoken refreshtoken accesskey accesshash apikey clientsecret clientsecret encryptedpassword authorization cookie payloadencrypted'.split(' '));
 export const secretColumn=(key:string)=>{const name=key.toLowerCase().replace(/[_-]/g,'');return credentialNames.has(name)||['secret','secretkey','password','passwordhash','apikey','privatekey'].some(s=>name.endsWith(s));};
 // Keep original JSON number tokens, including integers beyond JavaScript precision.

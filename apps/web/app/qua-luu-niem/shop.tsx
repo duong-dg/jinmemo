@@ -19,10 +19,10 @@ export type GiftPromotion={id:string;name:string;minTickets:number;giftIds:strin
 export type GiftConfig={enabled:boolean;shippingFee:number;items:GiftItem[];promotions?:GiftPromotion[];ticketPickup?:{name:string;nameEn?:string;address:string;addressEn?:string;productIds:string[]};pickupCounters?:PickupLocation[]};
 export const giftMoney=(n:number)=>n.toLocaleString('vi-VN')+' đ';
 
-export function GiftShop({catalog,initialCheckout=false}:{catalog:GiftConfig;initialCheckout?:boolean}){
+export function GiftShop({catalog,initialCheckout=false,initialProductId}:{catalog:GiftConfig;initialCheckout?:boolean;initialProductId?:string}){
  const locale=useLocale(),t=translator(locale);
  const gifts=useGiftCart();
- const [picking,setPicking]=useState<{parentId:string;checkout:boolean}|null>(null);
+ const [picking,setPicking]=useState<{parentId:string;checkout:boolean}|null>(()=>{const item=catalog.items.find(item=>(item.parentId||item.id)===initialProductId);return item?{parentId:item.parentId||item.id,checkout:false}:null;});
  const browseItems=catalog.items.filter(item=>!item.parentId||item.id===catalog.items.find(row=>row.parentId===item.parentId)?.id);
  const counts=Object.fromEntries(catalog.items.map(item=>[item.id,gifts[item.id]?.quantity||0]));
  const giftReady=giftCartAvailable(catalog.items,gifts);

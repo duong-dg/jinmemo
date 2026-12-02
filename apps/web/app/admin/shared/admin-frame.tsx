@@ -13,7 +13,7 @@ const menuGroups=[
  {label:'Quà lưu niệm',items:[['gifts','/admin/qua-luu-niem','Sản phẩm'],['gift-orders','/admin/qua-luu-niem/don-ban','Đơn bán'],['gift-promotions','/admin/qua-luu-niem/uu-dai','Ưu đãi tặng quà'],['gift-settings','/admin/qua-luu-niem/thiet-lap','Thiết lập giao hàng']]},
  {label:'Blog',items:[['posts','/admin/bai-viet','Bài viết'],['categories','/admin/bai-viet?section=categories','Chuyên mục']]},
  {label:'Cộng tác viên',items:[['partners','/admin/ctv','CTV & công nợ'],['groups','/admin/nhom-gia','Nhóm giá CTV']]},
- {label:'Trang',items:[['pages','/admin/trang-noi-dung','Trang nội dung & menu'],['contact-inbox','/admin/lien-he','Yêu cầu liên hệ']]},
+ {label:'Trang',items:[['home-layout','/admin/trang-chu','Giao diện trang chủ'],['pages','/admin/trang-noi-dung','Trang nội dung & menu'],['contact-inbox','/admin/lien-he','Yêu cầu liên hệ']]},
  {label:'Thanh toán',items:[['bundle-orders','/admin/thanh-toan-chung','Đơn thanh toán chung'],['payments','/admin/thanh-toan','Cổng thanh toán'],['payment-journal','/admin/doi-soat-thanh-toan','Đối soát thanh toán'],['refunds','/admin/hoan-tien','Ghi nhận hoàn tiền']]},
  {label:'Cài đặt',items:[['features','/admin/phan-he','Bật / tắt phân hệ'],['backups','/admin/sao-luu','Sao lưu & khôi phục'],['security','/admin/bao-mat','Bảo mật & đăng nhập'],['weather','/admin/thoi-tiet','Thời tiết & gợi ý'],['seo','/admin/seo','SEO trang chủ'],['mail-history','/admin/email','Lịch sử gửi email'],['smtp','/admin/smtp','Email & SMTP'],['translations','/admin/ban-dich','Ngôn ngữ & bản dịch'],['guide','/admin/huong-dan','Hướng dẫn sử dụng']]}
 ];
