@@ -207,3 +207,7 @@ ALTER TABLE jinmemo_admin_notification_reads ADD COLUMN IF NOT EXISTS last_gift_
 CREATE TABLE IF NOT EXISTS jinmemo_stay_payment_events(event_id text PRIMARY KEY REFERENCES jinmemo_gateway_events(id),booking_id uuid NOT NULL REFERENCES jinmemo_stay_bookings(id));
 
 ALTER TABLE jinmemo_media ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+
+CREATE TABLE IF NOT EXISTS jinmemo_ticket_ride_suggestions(product_id text PRIMARY KEY REFERENCES jinmemo_products(id),data jsonb NOT NULL,version integer NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS jinmemo_product_reviews(id text PRIMARY KEY,order_id text NOT NULL UNIQUE REFERENCES jinmemo_orders(id),product_id text NOT NULL REFERENCES jinmemo_products(id),rating integer NOT NULL CHECK(rating BETWEEN 1 AND 5),display_name text NOT NULL,comment text NOT NULL,locale text NOT NULL,status text NOT NULL DEFAULT 'PENDING',version integer NOT NULL DEFAULT 1,created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS jinmemo_reviews_product_status ON jinmemo_product_reviews(product_id,status,created_at DESC);

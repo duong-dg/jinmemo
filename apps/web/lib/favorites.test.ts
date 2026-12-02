@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {parseFavorites} from './favorites';
+test('saved ticket IDs are bounded, deduplicated and cannot carry object payloads',()=>{assert.deepEqual(parseFavorites('{broken'),[]);assert.deepEqual(parseFavorites(JSON.stringify(['ticket-a','ticket-a',null,{},'ticket-b','x'.repeat(101)])),['ticket-a','ticket-b']);assert.equal(parseFavorites(JSON.stringify(Array.from({length:140},(_,i)=>'ticket-'+i))).length,100);assert.deepEqual(parseFavorites('{"id":"x"}'),[]);});

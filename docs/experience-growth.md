@@ -1,0 +1,32 @@
+# Gợi ý xe, yêu thích, đánh giá và vé bán tốt
+
+## Quản trị
+
+Vé & tour → **Gợi ý xe & đánh giá**:
+
+- Chọn sản phẩm vé rồi tích tối đa 6 tuyến, bật hiển thị và lưu riêng. Giá, tên xe và hình lấy từ bảng tuyến hiện tại. Tuyến bị xóa, tắt dịch vụ hoặc mất giá tự ẩn; khách sang trang đặt xe để chọn ngày giờ và kiểm tra giá cuối. Không tự thêm xe hoặc áp dụng giảm giá combo.
+- Tab Đánh giá có danh sách chờ duyệt / đã công khai / đã ẩn. Admin được duyệt hoặc ẩn, không sửa sao hay nội dung của khách. Mỗi thao tác ghi audit và kiểm tra phiên bản. Tối đa 200 dòng, ưu tiên chờ duyệt.
+
+## Đánh giá khách đã mua
+
+Mở liên kết riêng trong email đơn vé, vào tra cứu đơn hoặc giỏ vé đã đặt. Khi đã thanh toán PAID, xác nhận CONFIRMED, tới ngày sử dụng và chưa hủy / lưu trữ / ghi hoàn tiền, có nút Viết đánh giá. Mã đơn hay email riêng lẻ không cấp quyền đánh giá; công nợ CTV chưa được tính là đã thanh toán.
+
+Một phần đơn / gói vé chỉ có một đánh giá. Gửi lại cùng nội dung không tạo bản trùng, gửi nội dung khác bị từ chối. Đánh giá mới luôn chờ duyệt. Công khai chỉ có tên hiển thị khách tự điền, số sao, nội dung, ngôn ngữ và ngày gửi, không có mã đơn, mã QR, email, điện thoại hay khóa tra cứu. Admin cần từ chối nội dung khách tự ghi thông tin cá nhân. Trang vé hiện 20 đánh giá mới nhất đã duyệt; số lượng và điểm trung bình tính trên tất cả đánh giá còn hợp lệ.
+
+Ghi hoàn tiền cho đơn, giỏ hoặc thanh toán chung (kể cả hoàn một phần) làm ngừng điều kiện đánh giá và ẩn đánh giá đã duyệt thuộc phần đó. Bản này triển khai đánh giá vé / tour; chưa áp dụng đánh giá xe, quà hoặc phòng. Không tự gửi thêm email mời đánh giá.
+
+POST giới hạn theo IP, kiểm tra origin và header riêng; bí mật gửi trong body, không làm endpoint tra cứu công khai bằng GET. Tra cứu giỏ bằng email không được trả khóa riêng của phần đơn hoặc khóa thanh toán chung.
+
+## Vé yêu thích
+
+Bấm trái tim ở thẻ hoặc chi tiết vé. Xem tại **Vé yêu thích** trong menu mobile hoặc **Vé đã lưu** cạnh bộ tìm vé. Lưu tối đa 100 ID vé trong trình duyệt, không bắt đăng nhập và không đồng bộ qua thiết bị. Giá và trạng thái lấy lại từ danh mục hiện tại, không cố định giá cũ. Vé ngừng bán hoặc chưa có bản dịch được ẩn khỏi danh sách và có thông báo. Trái tim không thêm vé vào giỏ.
+
+## Báo cáo
+
+Bán hàng → Báo cáo doanh thu → **Vé / gói bán tốt**. Dùng bộ lọc ngày tạo đơn / kênh / quầy hiện có, xếp theo số vé, giá trị đơn đã thanh toán hoặc lợi nhuận gộp. CSV gồm phần báo cáo mới.
+
+Chỉ tính đơn vé CONFIRMED + PAID, bỏ xe dạng sản phẩm cũ, đơn hủy, chưa thu, công nợ và đơn có ghi hoàn tiền. Tính trên giá thực bán đã lưu trong snapshot, không lấy bảng giá hiện tại. Vốn lấy từ phân bổ nguồn vé chưa bị giải phóng; nếu còn đơn thiếu đủ số lượng phân bổ thì lợi nhuận để trống (Chưa đủ giá vốn), không coi vốn thiếu là 0. Lợi nhuận gộp chưa trừ phí thanh toán hoặc chi phí vận hành. Đơn lưu trữ vẫn thuộc báo cáo lịch sử khi đủ điều kiện tài chính.
+
+## Triển khai
+
+Schema bổ sung bảng `jinmemo_ticket_ride_suggestions` và `jinmemo_product_reviews`, không sửa giá hoặc trạng thái đơn cũ. Backup PostgreSQL hiện có bao gồm bảng mới. Kiểm tra backup trước khi cập nhật bản đang bán thật.
