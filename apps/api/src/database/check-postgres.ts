@@ -1,0 +1,4 @@
+import {Pool} from 'pg';
+import {checkFinancialQueries} from './check-financial-queries';
+async function main(){if(!process.env.DATABASE_URL){console.error('Thiếu DATABASE_URL. Chạy lệnh trong container API của JinMemo.');process.exitCode=1;return;}const pool=new Pool({connectionString:process.env.DATABASE_URL,max:1,connectionTimeoutMillis:5000});try{const result=await checkFinancialQueries(pool);for(const check of result.checks)console.log((check.ok?'OK':'FAIL')+' · '+check.label+(check.ok?'':' · '+check.code+' · '+check.message));console.log('Kiểm tra chỉ dùng EXPLAIN trong phiên READ ONLY; không sửa đơn hay tạo bảng.');if(!result.ok)process.exitCode=1;}finally{await pool.end();}}
+void main().catch(()=>{console.error('Chưa chạy được kiểm tra PostgreSQL. Kiểm tra kết nối và bản build API.');process.exitCode=1;});
