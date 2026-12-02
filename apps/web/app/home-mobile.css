@@ -1,0 +1,46 @@
+.home-mobile-title,.home-mobile-intro,.card-mobile-location,.catalog-filter-toggle{display:none}
+.catalog-extra-filters{display:contents}
+@media(max-width:640px){
+ .home-page .hero{display:block;min-height:0;padding:20px 4% 10px;margin:0 auto}
+ .home-page .hero-copy{padding:0}
+ .home-page .hero-copy>h1,.home-page .hero-copy>.home-mobile-intro{animation:none!important;opacity:1!important;transform:none!important;translate:none!important}
+ body[data-public-motion="on"] .home-page .cards>.card.jg-reveal{opacity:1;translate:0 0;transition-delay:0ms}
+ .home-page .hero-copy>.eyebrow,.home-page .hero-art,.home-page .hero-foot,.home-page>.promise,.home-page .hero-copy>.button,.home-desktop-title,.home-page .hero-copy>p:not(.home-mobile-intro){display:none}
+ .home-mobile-title{display:block}
+ .home-page .hero h1{margin:0 0 7px;font-size:27px;line-height:1.22;letter-spacing:-.8px}
+ .home-page .hero-copy>.home-mobile-intro{display:block;margin:0;font-size:14px;line-height:1.5;color:var(--muted)}
+ .home-page #experiences{padding:12px 4% 30px;scroll-margin-top:80px}
+ .home-page #experiences>.section-heading{margin:0 0 10px}
+ .home-page #experiences>.section-heading .eyebrow,.home-page #experiences>.section-heading>.muted,.home-page .home-type-links{display:none}
+ .home-page #experiences>.section-heading h2{font-size:21px;line-height:1.3;margin:0;letter-spacing:-.5px}
+ .home-page .home-destination-links{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;max-width:100%;margin:0 0 10px;padding:0 0 5px;scrollbar-width:thin}
+ .home-page .home-destination-links a{flex-shrink:0;padding:7px 11px;font-size:12px;white-space:nowrap}
+ .home-page .catalog-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;margin:0;padding:10px;border-radius:12px}
+ .home-page .catalog-filters label{font-size:12px;gap:4px;min-width:0}
+ .home-page .catalog-filters :is(input,select){font-size:14px;min-height:44px;height:44px;padding:10px}
+ .home-page .catalog-filter-toggle{display:flex;align-items:center;justify-content:center;gap:6px;height:44px;min-width:64px;padding:0 10px;border:1px solid #d7dfd3;border-radius:8px;background:#f5f7f1;color:var(--ink);font-size:13px;cursor:pointer}
+ .home-page .catalog-filter-toggle[aria-expanded=true]{background:#e7eee1;border-color:#91a38d}
+ .home-page .catalog-filter-toggle>span{font-size:8px;color:#d56132}
+ .home-page .catalog-extra-filters{display:none;grid-column:1/-1;min-width:0}
+ .home-page .catalog-extra-filters.is-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:6px}
+ .home-page .catalog-extra-filters>label:last-child{grid-column:1/-1}
+ .home-page .catalog-result{margin:10px 0;font-size:12px;min-height:22px}
+ .home-page .catalog-result .text-link{font-size:12px;margin:0}
+ .home-page .cards{grid-template-columns:1fr;gap:12px}
+ .home-page .cards>.card{display:grid;grid-template-columns:108px minmax(0,1fr);border-radius:12px;min-width:0}
+ .home-page .card-art{height:100%;min-height:156px;border-radius:0}
+ .home-page .card-art .badge,.home-page .card-art .place{display:none}
+ .home-page .card-icon{font-size:90px}
+ .home-page .card-cover{width:100%;height:100%;object-fit:cover}
+ .home-page .card-body{display:flex;flex-direction:column;min-width:0;padding:12px}
+ .home-page .card h3{font-size:17px;line-height:1.3;letter-spacing:-.3px;margin:0 0 4px}
+ .home-page .card-mobile-location{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+ .home-page .card-body>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;line-height:1.45;margin:0 0 8px;min-height:0}
+ .home-page .card-bottom{margin-top:auto;padding-top:8px;gap:6px;font-size:11px}
+ .home-page .card-bottom strong{font-size:18px;color:#c45d31;line-height:1.3;overflow-wrap:anywhere}
+ .home-page .card-bottom small{display:block;font-size:10px;line-height:1.4}
+ .home-page .card-price-note{display:none}
+ .home-page .round-arrow{width:28px;height:28px;font-size:18px}
+ .home-page .journal{margin-bottom:30px}
+}
+@media(max-width:360px){.home-page .hero h1{font-size:24px}.home-page .cards>.card{grid-template-columns:88px minmax(0,1fr)}.home-page .card-body{padding:10px}.home-page .card h3{font-size:16px}.home-page .card-bottom strong{font-size:16px}}

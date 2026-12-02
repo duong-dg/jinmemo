@@ -1,3 +1,4 @@
+import './home-mobile.css';
 import{loadSiteSeo,homeMetadata,homeSchema}from'../lib/site-seo';
 import{CatalogExplorer}from'./components/catalog-explorer';
 import type{DestinationNode}from'../lib/destinations';
@@ -23,15 +24,15 @@ export default async function Home() {
     catch {
         unavailable = true;
     }
-    return <main id="main"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(homeSchema(siteBase(),locale))}}/>
-    <section className="hero"><div className="hero-copy"><p className="eyebrow">{t("ĐI ĐỂ CÓ CHUYỆN KỂ")}</p><h1>{t("Chuyến đi nhỏ.")}<br /><em>{t("Kỷ niệm lớn.")}</em></h1><p>{t("Vé vui chơi, những đêm diễn đáng nhớ và tour địa phương.")}<br className="desktop"/>{t("Tìm trải nghiệm dành riêng cho hành trình của bạn.")}</p><a href="#experiences" className="button">{t("Khám phá trải nghiệm")}<span>↗</span></a><div className="hero-foot"><span>{t("01 — MIỀN TRUNG")}</span><span>{t("Đà Nẵng · Hội An")}</span></div></div>
+    return <main id="main" className="home-page"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(homeSchema(siteBase(),locale))}}/>
+    <section className="hero"><div className="hero-copy"><p className="eyebrow">{t("ĐI ĐỂ CÓ CHUYỆN KỂ")}</p><h1><span className="home-desktop-title">{t("Chuyến đi nhỏ.")}<br /><em>{t("Kỷ niệm lớn.")}</em></span><span className="home-mobile-title">{locale==='en'?'Tickets & experiences':'Đặt vé & trải nghiệm'}</span></h1><p className="home-mobile-intro">{locale==='en'?'Find your next experience. See prices and book.':'Chọn trải nghiệm, xem giá và đặt vé.'}</p><p>{t("Vé vui chơi, những đêm diễn đáng nhớ và tour địa phương.")}<br className="desktop"/>{t("Tìm trải nghiệm dành riêng cho hành trình của bạn.")}</p><a href="#experiences" className="button">{t("Khám phá trải nghiệm")}<span>↗</span></a><div className="hero-foot"><span>{t("01 — MIỀN TRUNG")}</span><span>{t("Đà Nẵng · Hội An")}</span></div></div>
       <div className="hero-art" role="img" aria-label={t("Minh họa phong cảnh núi và mặt trời")}><div className="sun"/><div className="mountain back"/><div className="mountain front"/><div className="art-label">{t("Những điều đẹp đẽ")}<br />{t("đang chờ bạn ngoài kia.")}<span>16°03′ N · 108°12′ E</span></div><span className="vertical-label">THE LOCAL EXPERIENCE</span></div>
     </section>
     <div className="promise"><span>{t("↗ Khám phá theo cách của bạn")}</span><span>{t("◎ Thông tin rõ ràng")}</span><span>{t("◇ Trải nghiệm địa phương")}</span></div>
     <section className="section" id="experiences"><div className="section-heading"><div><p className="eyebrow">{t("CHỌN MỘT ĐIỀU ĐÁNG NHỚ")}</p><h2>{t("Bạn muốn đi đâu hôm nay?")}</h2></div><span className="muted">{t("Chọn trải nghiệm dành cho bạn")}</span></div>
       {unavailable && <p className="notice">{t("Chưa tải được danh sách trải nghiệm. Vui lòng thử lại sau.")}</p>}{!unavailable && !products.length && <p className="notice">{t("Các trải nghiệm đang được cập nhật.")}</p>}
-      {destinations.length>0&&<nav className="type-chips" aria-label={locale==='en'?'Destinations':'Điểm đến'}><Link href={localizedPath('/diem-den',locale)}>{locale==='en'?'All destinations':'Tất cả điểm đến'}</Link>{destinations.filter(n=>!n.parentId).map(n=><Link key={n.id} href={n.localePaths?.[locale]||localizedPath('/diem-den/'+n.slug,locale)}>{n.name}</Link>)}</nav>}
-      <nav className="type-chips" aria-label={t("Loại trải nghiệm")}>{types.map(type => <Link key={type.id} href={localizedPath(`/loai/${type.slug}`, locale)}>{type.name}</Link>)}</nav><CatalogExplorer products={products} types={types} destinations={destinations}/>
+      {destinations.length>0&&<nav className="type-chips home-destination-links" aria-label={locale==='en'?'Destinations':'Điểm đến'}><Link href={localizedPath('/diem-den',locale)}>{locale==='en'?'All destinations':'Tất cả điểm đến'}</Link>{destinations.filter(n=>!n.parentId).map(n=><Link key={n.id} href={n.localePaths?.[locale]||localizedPath('/diem-den/'+n.slug,locale)}>{n.name}</Link>)}</nav>}
+      <nav className="type-chips home-type-links" aria-label={t("Loại trải nghiệm")}>{types.map(type => <Link key={type.id} href={localizedPath(`/loai/${type.slug}`, locale)}>{type.name}</Link>)}</nav><CatalogExplorer products={products} types={types} destinations={destinations}/>
     </section>
     <section className="journal"><div><p className="eyebrow">{t("MỘT CHÚT CẢM HỨNG")}</p><h2>{t("Đi như người địa phương.")}</h2><p>{t("Góc cẩm nang dành cho kinh nghiệm, lịch trình và những điểm đến đáng khám phá.")}</p></div><Link href={localizedPath('/cam-nang', locale)} className="button secondary">{t("Ghé cẩm nang ↗")}</Link></section>
   </main>;
