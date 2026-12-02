@@ -1,6 +1,8 @@
 'use client';
 import {useState} from 'react';
 import {DatePicker} from '../../components/date-picker';
+import {SpecialPriceCopy} from './special-price-copy';
+import './special-price-copy.css';
 
 type Group='ADULT'|'CHILD'|'SENIOR'|'LOCAL_ADULT'|'LOCAL_CHILD'|'LOCAL_SENIOR';
 const labels:Record<Group,string>={ADULT:'Người lớn',CHILD:'Trẻ em',SENIOR:'Người cao tuổi',LOCAL_ADULT:'Người lớn · Địa phương',LOCAL_CHILD:'Trẻ em · Địa phương',LOCAL_SENIOR:'Người cao tuổi · Địa phương'};
@@ -38,6 +40,7 @@ export function SpecialPriceEditor({productId,variants,rules,onChange}:{productI
         <label className="checkbox-label"><input type="checkbox" checked={!!entry} onChange={e=>update(index,{entries:e.target.checked?[...s.entries,{id:id(),productId,variantId:s.variantId,customerType:group,startDate:s.startDate,endDate:s.endDate,priority:s.priority,amount:variant?.prices[group]??0}]:s.entries.filter(r=>r.customerType!==group)})}/>{labels[group]}</label>
         {entry&&<label>Giá đặc biệt (VND)<input aria-label={`${variant?.name} - giá đặc biệt ${labels[group]}`} type="number" min={0} max={100000000} step={1} value={entry.amount} onChange={e=>update(index,{entries:s.entries.map(r=>r.id===entry.id?{...r,amount:Number(e.target.value)}:r)})}/></label>}
       </div>;})}</div>
+      <SpecialPriceCopy source={s} variants={variants} schedules={schedules} productId={productId} onCopy={copy=>publish([...schedules.slice(0,index+1),copy,...schedules.slice(index+1)])}/>
       <button type="button" className="danger-link" onClick={()=>publish(schedules.filter((_,i)=>i!==index))}>Xóa lịch giá</button>
     </div>;})}
     <button type="button" className="outline-button" disabled={!variants.length} onClick={()=>{const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());publish([...schedules,{id:id(),variantId:variants[0].id,startDate:date,endDate:date,priority:10,entries:[]}]);}}>＋ Thêm lịch giá</button>
