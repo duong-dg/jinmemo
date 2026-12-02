@@ -1,13 +1,18 @@
 .home-mobile-title,.home-mobile-intro,.card-mobile-location,.catalog-filter-toggle{display:none}
 .catalog-extra-filters{display:contents}
 @media(max-width:640px){
- .home-page .hero{display:block;min-height:0;padding:20px 4% 10px;margin:0 auto}
+ .home-page .hero{display:grid;grid-template-columns:minmax(0,1fr) 80px;align-items:center;gap:12px;min-height:0;padding:16px;margin:12px 4% 6px;background:linear-gradient(120deg,#e8eedf,#f4eddf);border:1px solid #e0e6d6;border-radius:16px}
  .home-page .hero-copy{padding:0}
  .home-page .hero-copy>h1,.home-page .hero-copy>.home-mobile-intro{animation:none!important;opacity:1!important;transform:none!important;translate:none!important}
  body[data-public-motion="on"] .home-page .cards>.card.jg-reveal{opacity:1;translate:0 0;transition-delay:0ms}
- .home-page .hero-copy>.eyebrow,.home-page .hero-art,.home-page .hero-foot,.home-page>.promise,.home-page .hero-copy>.button,.home-desktop-title,.home-page .hero-copy>p:not(.home-mobile-intro){display:none}
+ .home-page .hero-copy>.eyebrow,.home-page .hero-foot,.home-page>.promise,.home-page .hero-copy>.button,.home-desktop-title,.home-page .hero-copy>p:not(.home-mobile-intro){display:none}
  .home-mobile-title{display:block}
- .home-page .hero h1{margin:0 0 7px;font-size:27px;line-height:1.22;letter-spacing:-.8px}
+ .home-page .hero-art{display:block;min-height:104px;height:100%;width:80px;border-radius:40px 40px 12px 12px;background:#d2dfc7;animation:none}
+ .home-page .hero-art .sun{width:40px;height:40px;top:14px;left:20px}
+ .home-page .hero-art .mountain{height:70%;width:160%;left:-60%;bottom:-15%}
+ .home-page .hero-art .mountain.front{left:0;bottom:-30%}
+ .home-page .hero-art .art-label,.home-page .hero-art .vertical-label{display:none}
+ .home-page .hero h1{margin:0 0 7px;font-size:24px;line-height:1.22;letter-spacing:-.8px}
  .home-page .hero-copy>.home-mobile-intro{display:block;margin:0;font-size:14px;line-height:1.5;color:var(--muted)}
  .home-page #experiences{padding:12px 4% 30px;scroll-margin-top:80px}
  .home-page #experiences>.section-heading{margin:0 0 10px}
@@ -43,4 +48,4 @@
  .home-page .round-arrow{width:28px;height:28px;font-size:18px}
  .home-page .journal{margin-bottom:30px}
 }
-@media(max-width:360px){.home-page .hero h1{font-size:24px}.home-page .cards>.card{grid-template-columns:88px minmax(0,1fr)}.home-page .card-body{padding:10px}.home-page .card h3{font-size:16px}.home-page .card-bottom strong{font-size:16px}}
+@media(max-width:360px){.home-page .hero{grid-template-columns:minmax(0,1fr) 64px;padding:14px;gap:10px}.home-page .hero h1{font-size:22px}.home-page .hero-art{width:64px}.home-page .cards>.card{grid-template-columns:88px minmax(0,1fr)}.home-page .card-body{padding:10px}.home-page .card h3{font-size:16px}.home-page .card-bottom strong{font-size:16px}}
