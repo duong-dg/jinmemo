@@ -10,4 +10,6 @@ Mỗi yêu cầu có **Ghi chú nội bộ**, tối đa 2000 ký tự, sửa tro
 
 Ghi chú không đổi trạng thái xử lý hoặc lời nhắn gốc, không được gửi email cho khách và không có trong phản hồi gửi liên hệ công khai. Thao tác đổi trạng thái / đưa vào thùng rác / khôi phục giữ nguyên ghi chú.
 
+Có thể chọn **Ngày hẹn liên hệ lại** trong hộp thoại ghi chú, hoặc Bỏ ngày hẹn rồi lưu. Chỉ đổi ngày cũng lưu được; dùng cùng phiên bản chống ghi đè với nội dung ghi chú. Ngày hẹn được giữ khi đổi trạng thái. Yêu cầu chưa xử lý có ngày hẹn hôm nay hoặc trước đó được đánh dấu đến hạn. Bộ lọc hỗ trợ mọi ngày / đến hạn / hôm nay / quá hạn / sắp tới / chưa có ngày hẹn; có thể kết hợp trạng thái, ngôn ngữ và từ khóa. Tổng đến hạn chỉ đếm yêu cầu Chưa xử lý trên toàn hệ thống. Tất cả mốc ngày tính theo Việt Nam (UTC+7), không tự gửi email, không chạy lịch nhắc bên ngoài. Sau khi lưu ghi chú hoặc ngày hẹn, danh sách được tải lại để áp dụng bộ lọc và tổng mới.
+
 Chỉ quản trị đã đăng nhập được đọc/tìm và cập nhật; phản hồi danh sách dùng private, no-store. Không tạo endpoint công khai để tìm thông tin khách. Luồng gửi liên hệ, kiểm tra email/điện thoại, hạn chế spam và chống gửi trùng được giữ nguyên.

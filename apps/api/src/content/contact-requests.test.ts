@@ -26,6 +26,19 @@ test('contact form stores requests privately, validates origin/input, deduplicat
  assert.equal((await call(notePath,{text:'New private note',version:1},true)).status,409);
  assert.equal((await db.pool.query("SELECT id FROM jinmemo_audit WHERE action='contact.note'")).rowCount,2);
  assert.deepEqual(await(await call('/site/contact/requests',data)).json(),{ok:true},'public retry never returns staff notes');
+
+ const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10),yesterday=new Date(Date.parse(today+'T00:00:00Z')-86400000).toISOString().slice(0,10),tomorrow=new Date(Date.parse(today+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+ const setFollow=async(version:number,followUpOn:string|null)=>{const response=await call(notePath,{text:'Follow-up note',version,followUpOn},true);assert.equal(response.status,201,await response.clone().text());return(await response.json()).note;};
+ const dueList=async(due:string,extra='')=>await(await call('/admin/contact-requests?due='+due+extra,undefined,true)).json();
+ assert.equal((await setFollow(2,today)).version,3);assert.equal((await dueList('TODAY')).total,1);assert.equal((await dueList('DUE')).dueCount,1);assert.equal((await dueList('NONE')).total,2);assert.equal((await dueList('TODAY','&locale=en')).total,0);
+ assert.equal((await call(notePath,{text:'Stale reminder',version:2,followUpOn:tomorrow},true)).status,409);
+ const legacyEdit=await(await call(notePath,{text:'Updated without changing date',version:3},true)).json();assert.equal(legacyEdit.note.followUpOn,today);assert.equal(legacyEdit.note.version,4);
+ await setFollow(4,yesterday);assert.equal((await dueList('OVERDUE')).total,1);assert.equal((await dueList('TODAY')).total,0);
+ await setFollow(5,tomorrow);assert.equal((await dueList('UPCOMING')).total,1);assert.equal((await dueList('DUE')).total,0);assert.equal((await dueList('DUE')).dueCount,0);
+ await setFollow(6,yesterday);await call('/admin/contact-requests/'+data.id,{status:'TRASH'},true);assert.equal((await dueList('DUE')).dueCount,0);await call('/admin/contact-requests/'+data.id,{status:'NEW'},true);assert.equal((await dueList('DUE')).dueCount,1);
+ await setFollow(7,null);assert.equal((await dueList('NONE')).total,3);assert.equal((await dueList('DUE')).dueCount,0);
+ for(const followUpOn of ['2027-02-30','2027-13-01','not-a-date','2027-01-01T12:00:00Z'])assert.equal((await call(notePath,{text:'Invalid date',version:8,followUpOn},true)).status,400);
+ assert.equal((await call('/admin/contact-requests?due=invalid',undefined,true)).status,400);
  const page=(await db.pool.query('SELECT id,data FROM jinmemo_pages WHERE slug=$1',['lien-he'])).rows[0];assert.equal(page.data.contact.email,'');await db.pool.query('UPDATE jinmemo_pages SET data=$1 WHERE id=$2',[JSON.stringify({...page.data,status:'DRAFT'}),page.id]);assert.equal((await call('/site/contact/requests',{...data,id:randomUUID(),email:'other@example.test'})).status,404);
  assert.equal((await call('/site/contact-requests')).status,404);assert.equal((await db.pool.query("SELECT id FROM jinmemo_audit WHERE action='contact.done'")).rowCount,1);
  let throttled=false;for(let i=0;i<21;i++){const response=await call('/site/contact/requests',{...data,id:randomUUID(),email:'bad'},false,{'X-Forwarded-For':'198.51.100.'+i});if(response.status===429){assert.ok(Number(response.headers.get('Retry-After'))>0);throttled=true;break;}}assert.ok(throttled,'changing untrusted forwarding headers must not evade the contact IP budget');
