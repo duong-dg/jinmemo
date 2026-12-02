@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import {duplicatePost} from '../../../web/lib/duplicate-post';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -38,6 +39,14 @@ test('post views are separate from editorial saves, deduplicated across language
  assert.equal((await restarted.record(post.id,request,'en',new Date('2027-01-01T17:00:01Z'))).counted,true,'Vietnam midnight opens the next daily view');
  const keys=(await pool.query('SELECT * FROM jinmemo_post_view_keys')).rows;assert.ok(keys.every((row:{fingerprint:string;view_day:string})=>/^[a-f0-9]{64}$/.test(row.fingerprint)));assert.ok(!JSON.stringify(keys).includes('192.0.2.5'));assert.ok(keys.every((row:{fingerprint:string;view_day:string})=>row.view_day==='2027-01-02'));
  const final=(await(await call('/admin/posts',undefined,admin)).json()).data.find((p:any)=>p.id===post.id);assert.equal(final.views,3);assert.equal(final.english.title,post.english.title);
+
+ const originalBeforeCopy=(await pool.query('SELECT data,version FROM jinmemo_posts WHERE id=$1',[post.id])).rows[0];
+ const copied=duplicatePost(final);assert.equal((await call('/admin/posts',copied)).status,401);
+ const copyResponse=await call('/admin/posts',copied,admin);assert.equal(copyResponse.status,201,await copyResponse.clone().text());const createdCopy=(await copyResponse.json()).data;
+ assert.equal(createdCopy.status,'DRAFT');assert.equal(createdCopy.publishedAt,null);assert.equal(createdCopy.featured,false);assert.equal(createdCopy.english.status,'DRAFT');assert.equal(createdCopy.contentHtml,final.contentHtml);assert.equal(createdCopy.english.contentHtml,final.english.contentHtml);
+ assert.equal((await call('/posts/'+createdCopy.slug)).status,404);assert.equal((await call('/posts/'+createdCopy.english.slug+'?lang=en')).status,404);
+ const copyList=(await(await call('/admin/posts',undefined,admin)).json()).data.find((row:any)=>row.id===copied.id);assert.equal(copyList.views,0);
+ assert.deepEqual((await pool.query('SELECT data,version FROM jinmemo_posts WHERE id=$1',[post.id])).rows[0],originalBeforeCopy);
  const {updatedAt:removed,views:ignored,...payload}=final;assert.equal((await call('/admin/posts/'+post.id+'/trash',{version:payload.version,trashed:true},admin)).status,201);assert.equal((await call(view,{})).status,404);assert.ok(!(await(await call('/posts')).json()).data.some((p:any)=>p.id===post.id));
  }finally{await app.close();await rm(media,{recursive:true,force:true});}
 });

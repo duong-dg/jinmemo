@@ -1,0 +1,9 @@
+# Sao chép bài viết thành nháp
+
+Vào **Blog → Bài viết**, mở một bài đã lưu rồi bấm **Sao chép thành nháp** ở thanh thao tác phía dưới. Nếu đang sửa nội dung hoặc bản dịch, lưu hoặc bỏ thay đổi trước khi sao chép. Bài trong thùng rác cần khôi phục trước.
+
+Bản sao có ID và đường dẫn mới, tiêu đề thêm “(bản sao)”, phiên bản 0 và trạng thái nháp. Nội dung, ảnh đại diện, chuyên mục, tác giả, đoạn giới thiệu, mô tả SEO và vé/xe liên quan được giữ lại. Ảnh dùng chung thư viện, không tải thêm bản ảnh giống nhau.
+
+Không mang theo lượt xem, lịch sử sửa, thời gian cập nhật, lịch xuất bản hoặc nhãn nổi bật. Tiêu đề SEO được để trống để dùng tiêu đề mới. Bản dịch tiếng Anh nếu có được sao chép nội dung sang nháp với tiêu đề / URL mới, không mang dấu xác nhận bản dịch cũ. Bài gốc và bản dịch gốc giữ nguyên.
+
+Thao tác chỉ tạo nội dung trên trình soạn, chưa ghi vào database. Sửa lại tiêu đề, URL, thông tin cần cập nhật rồi bấm **Lưu bài viết**. Sau đó có thể xem trước, chỉnh bản dịch và xuất bản khi sẵn sàng. Bản sao không tự xuất hiện trên website hoặc sitemap khi còn ở trạng thái nháp.
