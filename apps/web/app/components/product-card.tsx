@@ -1,4 +1,4 @@
-import {FavoriteButton} from './favorites';
+import {FavoriteButton} from './favorite-button';
 import{adultStartingOffer}from'../../lib/retail-price';
 import { translator, localizedPath, type Locale } from '../../lib/i18n';
 import Link from 'next/link';

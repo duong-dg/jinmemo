@@ -19,7 +19,7 @@ POST giới hạn theo IP, kiểm tra origin và header riêng; bí mật gửi 
 
 ## Vé yêu thích
 
-Bấm trái tim ở thẻ hoặc chi tiết vé. Xem tại **Vé yêu thích** trong menu mobile hoặc **Vé đã lưu** cạnh bộ tìm vé. Lưu tối đa 100 ID vé trong trình duyệt, không bắt đăng nhập và không đồng bộ qua thiết bị. Giá và trạng thái lấy lại từ danh mục hiện tại, không cố định giá cũ. Vé ngừng bán hoặc chưa có bản dịch được ẩn khỏi danh sách và có thông báo. Trái tim không thêm vé vào giỏ.
+Bấm trái tim ở thẻ hoặc chi tiết vé. Xem tại **Vé yêu thích** trong menu mobile hoặc **Vé đã lưu** cạnh bộ tìm vé. Lưu tối đa 100 ID vé trong trình duyệt, không bắt đăng nhập và không đồng bộ qua thiết bị. Giá và trạng thái lấy lại từ danh mục hiện tại, không cố định giá cũ. Vé ngừng bán hoặc chưa có bản dịch được ẩn khỏi danh sách và có thông báo. Trái tim không thêm vé vào giỏ. Trang yêu thích có tìm tên vé / điểm đến không dấu, sắp xếp theo thời điểm lưu hoặc giá người lớn hiện tại (vé liên hệ ở cuối); bỏ lưu tất cả phải xác nhận. Khi lỗi tải danh mục sẽ có nút thử lại, không coi đó là vé ngừng bán và không tự xóa ID đã lưu.
 
 ## Báo cáo
 

@@ -1,4 +1,4 @@
-import {FavoriteButton} from '../../components/favorites';
+import {FavoriteButton} from '../../components/favorite-button';
 import {ProductEngagement} from '../../components/product-engagement';
 import {TicketGiftOffer} from '../../components/ticket-gift-offer';
 import {ServiceDetails} from '../../components/service-details';
