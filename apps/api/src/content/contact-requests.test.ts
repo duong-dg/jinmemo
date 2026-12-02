@@ -9,6 +9,23 @@ test('contact form stores requests privately, validates origin/input, deduplicat
  cookie=(await call('/admin/login',{email:process.env.ADMIN_EMAIL,password:process.env.ADMIN_PASSWORD},true)).headers.get('set-cookie')!.split(';')[0];let list=(await(await call('/admin/contact-requests',undefined,true)).json()).data;assert.equal(list.length,1);assert.equal(list[0].data.message,data.message);
  assert.equal((await call('/admin/contact-requests/'+data.id,{status:'DONE'},true,{'X-JinMemo-Admin':''})).status,403);for(const status of ['DONE','TRASH','NEW']){assert.equal((await call('/admin/contact-requests/'+data.id,{status},true)).status,201);assert.equal((await(await call('/admin/contact-requests?status='+status,undefined,true)).json()).data[0].id,data.id);}assert.equal((await call('/admin/contact-requests?status=oops',undefined,true)).status,400);
  for(let i=0;i<2;i++)assert.equal((await call('/site/contact/requests',{...data,id:randomUUID()})).status,201);assert.equal((await call('/site/contact/requests',{...data,id:randomUUID()})).status,429);
+
+ const notePath='/admin/contact-requests/'+data.id+'/note';
+ assert.equal((await call(notePath,{text:'Private staff note',version:0},false,{'X-JinMemo-Admin':'1'})).status,401);
+ assert.equal((await call(notePath,{text:'Private staff note',version:0},true,{'X-JinMemo-Admin':''})).status,403);
+ const noteResponse=await call(notePath,{text:'  Đã gọi khách, hẹn tư vấn lại ngày mai.  ',version:0},true);assert.equal(noteResponse.status,201);
+ const note=(await noteResponse.json()).note;assert.equal(note.version,1);assert.equal(note.text,'Đã gọi khách, hẹn tư vấn lại ngày mai.');
+ const stored=(await db.pool.query('SELECT data,status FROM jinmemo_contact_requests WHERE id=$1',[data.id])).rows[0];assert.equal(stored.status,'NEW');for(const field of ['name','email','phone','subject','message','locale'] as const)assert.equal(stored.data[field],data[field]);
+ assert.equal((await call(notePath,{text:'Stale overwrite',version:0},true)).status,409);assert.equal((await db.pool.query('SELECT data FROM jinmemo_contact_requests WHERE id=$1',[data.id])).rows[0].data.staffNote.text,note.text);
+ assert.equal((await call('/site/contact/requests',data)).status,201,'internal note must not break a customer retry');
+ assert.equal((await call('/site/contact/requests',{...data,staffNote:{text:'Injected'}})).status,400);
+ for(const body of [{text:'x'.repeat(2001),version:1},{text:'test',version:-1},{text:'test'},{text:'test',version:1,status:'DONE'},{text:'test',version:1,email:'changed@example.test'}])assert.equal((await call(notePath,body,true)).status,400);
+ assert.equal((await call('/admin/contact-requests/'+randomUUID()+'/note',{text:'test',version:0},true)).status,404);
+ await call('/admin/contact-requests/'+data.id,{status:'TRASH'},true);await call('/admin/contact-requests/'+data.id,{status:'NEW'},true);assert.equal((await db.pool.query('SELECT data FROM jinmemo_contact_requests WHERE id=$1',[data.id])).rows[0].data.staffNote.version,1);
+ const cleared=await(await call(notePath,{text:'',version:1},true)).json();assert.equal(cleared.note.version,2);assert.equal(cleared.note.text,'');
+ assert.equal((await call(notePath,{text:'New private note',version:1},true)).status,409);
+ assert.equal((await db.pool.query("SELECT id FROM jinmemo_audit WHERE action='contact.note'")).rowCount,2);
+ assert.deepEqual(await(await call('/site/contact/requests',data)).json(),{ok:true},'public retry never returns staff notes');
  const page=(await db.pool.query('SELECT id,data FROM jinmemo_pages WHERE slug=$1',['lien-he'])).rows[0];assert.equal(page.data.contact.email,'');await db.pool.query('UPDATE jinmemo_pages SET data=$1 WHERE id=$2',[JSON.stringify({...page.data,status:'DRAFT'}),page.id]);assert.equal((await call('/site/contact/requests',{...data,id:randomUUID(),email:'other@example.test'})).status,404);
  assert.equal((await call('/site/contact-requests')).status,404);assert.equal((await db.pool.query("SELECT id FROM jinmemo_audit WHERE action='contact.done'")).rowCount,1);
  let throttled=false;for(let i=0;i<21;i++){const response=await call('/site/contact/requests',{...data,id:randomUUID(),email:'bad'},false,{'X-Forwarded-For':'198.51.100.'+i});if(response.status===429){assert.ok(Number(response.headers.get('Retry-After'))>0);throttled=true;break;}}assert.ok(throttled,'changing untrusted forwarding headers must not evade the contact IP budget');
