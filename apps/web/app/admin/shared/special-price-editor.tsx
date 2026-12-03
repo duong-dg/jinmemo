@@ -1,6 +1,7 @@
 'use client';
 import {useState} from 'react';
 import {DatePicker} from '../../components/date-picker';
+import {SpecialPriceWarnings} from './special-price-warnings';
 import {SpecialPriceCopy} from './special-price-copy';
 import './special-price-copy.css';
 
@@ -29,7 +30,8 @@ export function SpecialPriceEditor({productId,variants,rules,onChange}:{productI
   }
   const update=(index:number,patch:Partial<Schedule>)=>publish(schedules.map((s,i)=>i===index?{...s,...patch}:s));
   return <><p className="admin-hint">Chọn gói, ngày áp dụng rồi bật các nhóm khách cần đổi giá và nhập cùng lúc. Nhóm không bật vẫn dùng giá thông thường. Ưu tiên lớn hơn được áp dụng trước.</p>
-    {schedules.map((s,index)=>{const variant=variants.find(v=>v.id===s.variantId);const selectedDays=s.weekdays||days;return <div className="config-card" key={s.id}>
+    <SpecialPriceWarnings schedules={schedules} variants={variants}/>
+    {schedules.map((s,index)=>{const variant=variants.find(v=>v.id===s.variantId);const selectedDays=s.weekdays||days;return <div className="config-card special-price-card" id={'special-price-'+s.id} tabIndex={-1} key={s.id}><h4 className="special-price-number">Lịch giá {index+1} · {variant?.name||'Chưa chọn gói'}</h4>
       <div className="field-grid"><label>Gói<select value={s.variantId} onChange={e=>update(index,{variantId:e.target.value,entries:[]})}>{variants.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
         <label>Độ ưu tiên<input type="number" min={0} max={10000} value={s.priority} onChange={e=>update(index,{priority:Number(e.target.value)})}/></label>
         <DatePicker label="Từ ngày" value={s.startDate} onChange={value=>update(index,{startDate:value,...(s.endDate<value?{endDate:value}:{})})}/>
