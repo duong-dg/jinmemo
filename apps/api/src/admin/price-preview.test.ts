@@ -48,7 +48,7 @@ test('preview validates current draft slots, exact Vietnam departure cutoff and 
 
 test('preview validates complete draft data and rejects conflicts, missing package, invalid dates or unsupported fields',()=>{
  const product=fixture(),body={product,variantId:'eco-copy',date};
- for(const invalid of [{...body,variantId:'missing'},{...body,date:'2027-02-30'},{...body,date:'2027-6-1'},{...body,quantities:{ADULT:10}},{...body,product:{...product,version:-1}},{...body,product:{...product,variants:[{...product.variants[0],prices:{ADULT:0.5}}]}}])assert.throws(()=>previewProductPrices(invalid,now),BadRequestException);
+ for(const invalid of [{...body,variantId:'missing'},{...body,date:'2027-02-30'},{...body,date:'2027-6-1'},{...body,unexpected:true},{...body,product:{...product,version:-1}},{...body,product:{...product,variants:[{...product.variants[0],prices:{ADULT:0.5}}]}}])assert.throws(()=>previewProductPrices(invalid,now),BadRequestException);
  product.rules.push({...product.rules[0],id:'conflict'});assert.throws(()=>previewProductPrices(body,now),BadRequestException);
 });
 
@@ -66,4 +66,19 @@ test('a real rule named base only appears as metadata when it applies to that ex
  assert.equal(outsideWeekday.listPrice,600000);assert.equal(outsideWeekday.ruleId,'base');assert.equal(outsideWeekday.rule,undefined);
  const outsideDates=previewProductPrices({product,variantId:'eco-copy',date:'2027-06-08'},now).lines.find(line=>line.customerType==='ADULT')!;
  assert.equal(outsideDates.listPrice,600000);assert.equal(outsideDates.rule,undefined);
+});
+test('quantity preview computes totals from real guests, keeps unit mode intact and does not mutate input',()=>{
+ const product=fixture(),body={product,variantId:'eco-copy',date,quantities:{ADULT:2,CHILD:1,SENIOR:1}},before=structuredClone(body),result=previewProductPrices(body,now);
+ assert.equal(result.total,1700000);assert.equal(result.onlineTotal,1530000);assert.equal(result.discountTotal,170000);assert.equal(result.guestCount,4);
+ assert.equal(result.lines[0].quantity,2);assert.equal(result.lines[0].listSubtotal,1300000);assert.equal(result.lines[0].onlineSubtotal,1170000);assert.equal(result.lines[1].onlineSubtotal,0);assert.equal(result.lines.some(line=>line.customerType==='LOCAL_ADULT'),false);assert.deepEqual(body,before);
+ const unit=previewProductPrices({product,variantId:'eco-copy',date},now);assert.equal('total' in unit,false);assert.equal('quantity' in unit.lines[0],false);
+});
+
+test('quantity preview enforces group, count and tour rules before presenting a booking total',()=>{
+ const product=fixture(),body={product,variantId:'eco-copy',date};
+ for(const quantities of [{},{ADULT:0},{ADULT:-1},{ADULT:1.5},{ADULT:51},{ADULT:50,CHILD:50,SENIOR:50,LOCAL_ADULT:1},{UNKNOWN:1},{LOCAL_CHILD:1}])assert.throws(()=>previewProductPrices({...body,quantities},now),BadRequestException);
+ product.tourInfo={minGuests:2,maxGuests:4};
+ assert.throws(()=>previewProductPrices({...body,quantities:{ADULT:1}},now),/ít nhất 2/);assert.throws(()=>previewProductPrices({...body,quantities:{ADULT:5}},now),/tối đa 4/);assert.throws(()=>previewProductPrices({...body,quantities:{CHILD:2}},now),/người lớn đi cùng/);
+ const valid=previewProductPrices({...body,quantities:{ADULT:1,CHILD:1}},now);assert.equal(valid.guestCount,2);assert.equal(valid.onlineTotal,585000);
+ assert.ok(previewProductPrices(body,now).lines.length,'unit inspection still bypasses guest-count constraints');
 });
