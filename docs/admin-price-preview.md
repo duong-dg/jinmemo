@@ -10,6 +10,8 @@ Bật **Thử báo giá theo số lượng khách** để nhập số người �
 
 Báo giá theo số lượng vẫn chưa kiểm tra tồn vé, voucher, giá CTV, giá vốn hoặc điều kiện tặng quà; không phải xác nhận đặt chỗ. Kết quả chỉ có tổng tiền khi đã bật chế độ số lượng và dữ liệu hợp lệ, không cộng các đơn giá giả định ở chế độ mặc định.
 
+Sau khi kiểm tra báo giá theo số lượng thành công, dùng **Sao chép báo giá** để lấy văn bản và tự dán vào Zalo/email, hoặc **In báo giá / PDF** để mở mẫu in riêng. Bản in có tên JinMemo, vé/gói, ngày/suất, từng nhóm khách, đơn giá online, thành tiền và các tổng. Chọn Lưu PDF trong hộp thoại in của trình duyệt nếu cần. Trình duyệt cần cho phép cửa sổ bật lên; nếu không sao chép tự động được sẽ có vùng văn bản để chọn sao chép thủ công. Không tự gửi tin nhắn/email, không tạo mã đặt chỗ, không đưa URL admin vào báo giá. Nội dung ghi rõ tham khảo, chưa giữ chỗ và giá cần xác nhận khi đặt. Khi đổi dữ liệu, các nút dùng báo giá cũ được ẩn cùng kết quả.
+
 Thao tác không lưu sản phẩm, không tạo đơn, không giữ tồn và không tạo audit lưu sản phẩm. Giá đang bán trên website và các đơn cũ giữ nguyên cho đến khi bạn chủ động Lưu thay đổi. Kết quả cũ được ẩn khi đổi dữ liệu, ngày, gói hoặc suất; yêu cầu cũ được hủy để tránh hiển thị lẫn kết quả.
 
 Endpoint POST `/api/v1/admin/products/price-preview` chỉ cho quản trị đã đăng nhập, kiểm tra header / origin như thao tác admin và trả `private, no-store`. Toàn bộ dữ liệu bản đang sửa được gửi trong body, không đưa vào URL công khai.
